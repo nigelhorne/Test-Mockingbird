@@ -293,10 +293,10 @@ a.intra-dot:hover { color: #7700bb; }
 <div class="nav"><a href="../../../index.html">Index</a>
  <a href="Mockingbird/Async.pm.html">Next ➡</a></div><div class='summary'>
 <strong>Structural Coverage (Approximate)</strong><p>
-TER1 (Statement): 100.00%<br>
-TER2 (Branch): 99.31%<br>
+TER1 (Statement): 99.36%<br>
+TER2 (Branch): 95.39%<br>
 TER3 (LCSAJ): 100.0% (21/21)<br>
-Approximate LCSAJ segments: 145<br>
+Approximate LCSAJ segments: 153<br>
 </div>
 
     <div class="legend">
@@ -343,7 +343,7 @@ Approximate LCSAJ segments: 145<br>
 </span><span class="">    2: 
 </span><span class="">    3: use strict;
 </span><span class="">    4: use warnings;
-</span><span class="">    5: use 5.016003;
+</span><span class="">    5: use 5.010;
 </span><span class="">    6: 
 </span><span class="">    7: # ---------------------------------------------------------------------------
 </span><span class="">    8: # Roadmap -- future work
@@ -707,7 +707,7 @@ Approximate LCSAJ segments: 145<br>
 </span><span class="">  366: 		# we suppress the warning here.
 </span><span class="">  367: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
 </span><span class="">  368: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class="">  369: 		*{$full_method} = $replacement;
+</span><span class="">  369: 		_set_slot($full_method, $replacement);
 </span><span class="">  370: 	}
 </span><span class="">  371: 
 </span><span class="">  372: 	push @{ $mock_meta{$full_method} }, {
@@ -1145,7 +1145,7 @@ Approximate LCSAJ segments: 145<br>
 </span><span class="">  804: 	{
 </span><span class="">  805: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
 </span><span class="">  806: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class="">  807: 		*{$full_method} = $wrapper;
+</span><span class="">  807: 		_set_slot($full_method, $wrapper);
 </span><span class="">  808: 	}
 </span><span class="">  809: 
 </span><span class="">  810: 	push @{ $mock_meta{$full_method} }, {
@@ -1215,7 +1215,7 @@ Approximate LCSAJ segments: 145<br>
 </span><span class="">  874: 	{
 </span><span class="">  875: 		no warnings &#39;redefine&#39;;
 </span><span class="">  876: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class="">  877: 		*{$full} = $wrapper;
+</span><span class="">  877: 		_set_slot($full, $wrapper);
 </span><span class="">  878: 	}
 </span><span class="">  879: 
 </span><span class="">  880: 	# inject() respects $TYPE so that inject_all() or any future wrapper
@@ -1400,1002 +1400,1034 @@ Approximate LCSAJ segments: 145<br>
 </span><span class=""> 1059: 	croak &#39;mock_core requires a builtin name and a replacement coderef&#39;
 </span><span class=""> 1060: 		unless defined $name &amp;&amp; ref($replacement) eq &#39;CODE&#39;;
 </span><span class=""> 1061: 
-</span><span class=""> 1062: 	$name =~ s/^CORE:://;    # tolerate an optional &#39;CORE::&#39; prefix
-</span><span class=""> 1063: 
-</span><span class=""> 1064: 	croak &quot;mock_core: &#39;$name&#39; is not a valid identifier&quot;
-</span><span class=""> 1065: 		unless $name =~ /^\w+$/;
-</span><span class=""> 1066: 	croak &quot;mock_core: &#39;$name&#39; is not an overridable Perl builtin&quot;
-</span><span class=""> 1067: 		unless _is_core_overridable($name);
-</span><span class=""> 1068: 
-</span><span class=""> 1069: 	my $core_proto = eval { my $p = prototype(&quot;CORE::$name&quot;); $p };
-</span><span class=""> 1070: 	my $call_core  = _core_delegator($name, $core_proto);
-</span><span class=""> 1071: 
-</span><span class=""> 1072: 	# Wrap in an around-style closure and stamp the CORE prototype onto it
-</span><span class=""> 1073: 	# so call-site argument binding (e.g. &#39;_&#39; reads $_ when arg omitted) works.
-</span><span class=""> 1074: 	# List-op builtins (warn, die, print ...) have no traditional prototype
-</span><span class=""> 1075: 	# string (prototype(&quot;CORE::warn&quot;) returns undef), but Perl&#39;s CORE::GLOBAL
-</span><span class=""> 1076: 	# mechanism expects the override to carry &#39;@&#39;.  Use &#39;@&#39; as the fallback so
-</span><span class=""> 1077: 	# the wrapper&#39;s prototype matches and suppresses &quot;Prototype mismatch&quot; at
-</span><span class=""> 1078: 	# eval-compile time.
-</span><span class=""> 1079: 	my $wrapper        = sub { $replacement-&gt;($call_core, @_) };
-</span><span class=""> 1080: 	my $effective_proto = defined($core_proto) ? $core_proto : &#39;@&#39;;
-</span><span class=""> 1081: 	&amp;Scalar::Util::set_prototype($wrapper, $effective_proto);
-</span><span class=""> 1082: 
-</span><span class=""> 1083: 	# Install in CORE::GLOBAL -- Perl&#39;s documented mechanism for global
-</span><span class=""> 1084: 	# builtin overrides.  Track under the full name so unmock/restore_all work.
-</span><span class=""> 1085: 	my $full = &quot;CORE::GLOBAL::$name&quot;;
+</span><span class=""> 1062: 	# Perl ignores an override of these before 5.14
+</span><span class=""> 1063: 	croak &quot;mock_core: CORE::$name cannot be overridden before Perl 5.14&quot;
+</span><span class=""> 1064: 		if $] &lt; 5.014 &amp;&amp; $name =~ /\A(?:tie|tied|untie)\z/;
+</span><span class=""> 1065: 
+</span><span class=""> 1066: 	$name =~ s/^CORE:://;    # tolerate an optional &#39;CORE::&#39; prefix
+</span><span class=""> 1067: 
+</span><span class=""> 1068: 	croak &quot;mock_core: &#39;$name&#39; is not a valid identifier&quot;
+</span><span class=""> 1069: 		unless $name =~ /^\w+$/;
+</span><span class=""> 1070: 	croak &quot;mock_core: &#39;$name&#39; is not an overridable Perl builtin&quot;
+</span><span class=""> 1071: 		unless _is_core_overridable($name);
+</span><span class=""> 1072: 
+</span><span class=""> 1073: 	my $core_proto = eval { my $p = prototype(&quot;CORE::$name&quot;); $p };
+</span><span class=""> 1074: 	my $call_core  = _core_delegator($name, $core_proto);
+</span><span class=""> 1075: 
+</span><span class=""> 1076: 	# Wrap in an around-style closure and stamp the CORE prototype onto it
+</span><span class=""> 1077: 	# so call-site argument binding (e.g. &#39;_&#39; reads $_ when arg omitted) works.
+</span><span class=""> 1078: 	# List-op builtins (warn, die, print ...) have no traditional prototype
+</span><span class=""> 1079: 	# string (prototype(&quot;CORE::warn&quot;) returns undef), but Perl&#39;s CORE::GLOBAL
+</span><span class=""> 1080: 	# mechanism expects the override to carry &#39;@&#39;.  Use &#39;@&#39; as the fallback so
+</span><span class=""> 1081: 	# the wrapper&#39;s prototype matches and suppresses &quot;Prototype mismatch&quot; at
+</span><span class=""> 1082: 	# eval-compile time.
+</span><span class=""> 1083: 	my $wrapper        = sub { $replacement-&gt;($call_core, @_) };
+</span><span class=""> 1084: 	my $effective_proto = defined($core_proto) ? $core_proto : &#39;@&#39;;
+</span><span class=""> 1085: 	&amp;Scalar::Util::set_prototype($wrapper, $effective_proto);
 </span><span class=""> 1086: 
-</span><span class=""> 1087: 	my ($orig, $orig_existed);
-</span><span class=""> 1088: 	{
-</span><span class=""> 1089: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class=""> 1090: 		$orig_existed = defined(&amp;{$full}) ? 1 : 0;
-</span><span class=""> 1091: 		# When no prior override existed, push undef rather than \&amp;{$full}.
-</span><span class=""> 1092: 		# \&amp;{$full} auto-vivifies the stash entry and returns an undef-stub CV.
-</span><span class=""> 1093: 		# Reinstating that stub on restore would leave a CORE::GLOBAL entry
-</span><span class=""> 1094: 		# whose non-NULL CV pointer makes Perl treat it as an active override,
-</span><span class=""> 1095: 		# preventing fallback to the real builtin.  _drain_and_restore detects
-</span><span class=""> 1096: 		# undef and deletes the stash entry instead.
-</span><span class=""> 1097: 		$orig = $orig_existed ? \&amp;{$full} : undef;
-</span><span class=""> 1098: 	}
-</span><span class=""> 1099: 	push @{ $mocked{$full} }, $orig;
-</span><span class=""> 1100: 
-</span><span class=""> 1101: 	{
-</span><span class=""> 1102: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
-</span><span class=""> 1103: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class=""> 1104: 		*{$full} = $wrapper;
-</span><span class=""> 1105: 	}
-</span><span class=""> 1106: 
-</span><span class=""> 1107: 	push @{ $mock_meta{$full} }, {
-</span><span class=""> 1108: 		type             =&gt; $TYPE // _T_MOCK_CORE,
-</span><span class=""> 1109: 		installed_at     =&gt; _caller_info(),
-</span><span class=""> 1110: 		original_existed =&gt; $orig_existed,
-</span><span class=""> 1111: 	};
-</span><span class=""> 1112: 
-</span><span class=""> 1113: 	return;
-</span><span class=""> 1114: }
-</span><span class=""> 1115: 
-</span><span class=""> 1116: =head2 restore_all
-</span><span class=""> 1117: 
-</span><span class=""> 1118: Restore all mocked methods and injected dependencies.
+</span><span class=""> 1087: 	# Install in CORE::GLOBAL -- Perl&#39;s documented mechanism for global
+</span><span class=""> 1088: 	# builtin overrides.  Track under the full name so unmock/restore_all work.
+</span><span class=""> 1089: 	my $full = &quot;CORE::GLOBAL::$name&quot;;
+</span><span class=""> 1090: 
+</span><span class=""> 1091: 	my ($orig, $orig_existed);
+</span><span class=""> 1092: 	{
+</span><span class=""> 1093: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
+</span><span class=""> 1094: 		$orig_existed = defined(&amp;{$full}) ? 1 : 0;
+</span><span class=""> 1095: 		# When no prior override existed, push undef rather than \&amp;{$full}.
+</span><span class=""> 1096: 		# \&amp;{$full} auto-vivifies the stash entry and returns an undef-stub CV.
+</span><span class=""> 1097: 		# Reinstating that stub on restore would leave a CORE::GLOBAL entry
+</span><span class=""> 1098: 		# whose non-NULL CV pointer makes Perl treat it as an active override,
+</span><span class=""> 1099: 		# preventing fallback to the real builtin.  _drain_and_restore detects
+</span><span class=""> 1100: 		# undef and deletes the stash entry instead.
+</span><span class=""> 1101: 		$orig = $orig_existed ? \&amp;{$full} : undef;
+</span><span class=""> 1102: 	}
+</span><span class=""> 1103: 	push @{ $mocked{$full} }, $orig;
+</span><span class=""> 1104: 
+</span><span class=""> 1105: 	{
+</span><span class=""> 1106: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
+</span><span class=""> 1107: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
+</span><span class=""> 1108: 		_set_slot($full, $wrapper);
+</span><span class=""> 1109: 	}
+</span><span class=""> 1110: 
+</span><span class=""> 1111: 	push @{ $mock_meta{$full} }, {
+</span><span class=""> 1112: 		type             =&gt; $TYPE // _T_MOCK_CORE,
+</span><span class=""> 1113: 		installed_at     =&gt; _caller_info(),
+</span><span class=""> 1114: 		original_existed =&gt; $orig_existed,
+</span><span class=""> 1115: 	};
+</span><span class=""> 1116: 
+</span><span class=""> 1117: 	return;
+</span><span class=""> 1118: }
 </span><span class=""> 1119: 
-</span><span class=""> 1120:     restore_all();            # restore everything
-</span><span class=""> 1121:     restore_all &#39;My::Module&#39;; # restore only My::Module&#39;s mocks
-</span><span class=""> 1122: 
-</span><span class=""> 1123: When called with a package name, the mocks in that package B&lt;and its
-</span><span class=""> 1124: sub-packages&gt; are restored: C&lt;restore_all(&#39;My::Module&#39;)&gt; also restores
-</span><span class=""> 1125: C&lt;My::Module::Helper::fn&gt;, but not C&lt;My::ModuleX::fn&gt;. The call-order log is
-</span><span class=""> 1126: pruned the same way.
-</span><span class=""> 1127: 
-</span><span class=""> 1128: =head3 API SPECIFICATION
-</span><span class=""> 1129: 
-</span><span class=""> 1130: =head4 Input
+</span><span class=""> 1120: =head2 restore_all
+</span><span class=""> 1121: 
+</span><span class=""> 1122: Restore all mocked methods and injected dependencies.
+</span><span class=""> 1123: 
+</span><span class=""> 1124:     restore_all();            # restore everything
+</span><span class=""> 1125:     restore_all &#39;My::Module&#39;; # restore only My::Module&#39;s mocks
+</span><span class=""> 1126: 
+</span><span class=""> 1127: When called with a package name, the mocks in that package B&lt;and its
+</span><span class=""> 1128: sub-packages&gt; are restored: C&lt;restore_all(&#39;My::Module&#39;)&gt; also restores
+</span><span class=""> 1129: C&lt;My::Module::Helper::fn&gt;, but not C&lt;My::ModuleX::fn&gt;. The call-order log is
+</span><span class=""> 1130: pruned the same way.
 </span><span class=""> 1131: 
-</span><span class=""> 1132:     package -- Str, optional
+</span><span class=""> 1132: =head3 API SPECIFICATION
 </span><span class=""> 1133: 
-</span><span class=""> 1134: =head4 Output
+</span><span class=""> 1134: =head4 Input
 </span><span class=""> 1135: 
-</span><span class=""> 1136:     returns: undef
+</span><span class=""> 1136:     package -- Str, optional
 </span><span class=""> 1137: 
-</span><span class=""> 1138: =cut
+</span><span class=""> 1138: =head4 Output
 </span><span class=""> 1139: 
-</span><span class=""> 1140: sub restore_all {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1141 → 1143 → 1162</span></span> 1141: 	my $arg = $_[0];
-</span><span class=""> 1142: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1143: 	if (defined $arg) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1144: 		my $package = $arg;
-</span><span class=""> 1145: 
-</span><span class=""> 1146: 		for my $full_method (keys %mocked) {
-</span><span class=""> 1147: 			next unless $full_method =~ /^\Q$package\E::/;
-</span><span class=""> 1148: 			_drain_and_restore($full_method);
-</span><span class=""> 1149: 			# _drain_and_restore explicitly skips hash cleanup; do it here
-</span><span class=""> 1150: 			# to match the behaviour of the global form (%mocked = (); etc.).
-</span><span class=""> 1151: 			delete $mocked{$full_method};
-</span><span class=""> 1152: 			delete $mock_meta{$full_method};
-</span><span class=""> 1153: 		}
-</span><span class=""> 1154: 
-</span><span class=""> 1155: 		# Remove call_log entries for the restored package
-</span><span class=""> 1156: 		@call_log = grep { $_ !~ /^\Q$package\E::/ } @call_log;
-</span><span class=""> 1157: 
-</span><span class=""> 1158: 		return;
-</span><span class=""> 1159: 	}
-</span><span class=""> 1160: 
-</span><span class=""> 1161: 	# Global restore: revert every tracked method to its saved state
-</span><span class=""> 1162: 	_drain_and_restore($_) for keys %mocked;
-</span><span class=""> 1163: 
-</span><span class=""> 1164: 	%mocked    = ();
-</span><span class=""> 1165: 	%mock_meta = ();
-</span><span class=""> 1166: 	@call_log  = ();
+</span><span class=""> 1140:     returns: undef
+</span><span class=""> 1141: 
+</span><span class=""> 1142: =cut
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1143: 
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1144: sub restore_all {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1145 → 1147 → 1166</span></span> 1145: 	my $arg = $_[0];
+</span><span class=""> 1146: 
+</span><span class=""> 1147: 	if (defined $arg) {
+</span><span class=""> 1148: 		my $package = $arg;
+</span><span class=""> 1149: 
+</span><span class=""> 1150: 		for my $full_method (keys %mocked) {
+</span><span class=""> 1151: 			next unless $full_method =~ /^\Q$package\E::/;
+</span><span class=""> 1152: 			_drain_and_restore($full_method);
+</span><span class=""> 1153: 			# _drain_and_restore explicitly skips hash cleanup; do it here
+</span><span class=""> 1154: 			# to match the behaviour of the global form (%mocked = (); etc.).
+</span><span class=""> 1155: 			delete $mocked{$full_method};
+</span><span class=""> 1156: 			delete $mock_meta{$full_method};
+</span><span class=""> 1157: 		}
+</span><span class=""> 1158: 
+</span><span class=""> 1159: 		# Remove call_log entries for the restored package
+</span><span class=""> 1160: 		@call_log = grep { $_ !~ /^\Q$package\E::/ } @call_log;
+</span><span class=""> 1161: 
+</span><span class=""> 1162: 		return;
+</span><span class=""> 1163: 	}
+</span><span class=""> 1164: 
+</span><span class=""> 1165: 	# Global restore: revert every tracked method to its saved state
+</span><span class=""> 1166: 	_drain_and_restore($_) for keys %mocked;
 </span><span class=""> 1167: 
-</span><span class=""> 1168: 	return;
-</span><span class=""> 1169: }
-</span><span class=""> 1170: 
-</span><span class=""> 1171: =head2 restore
-</span><span class=""> 1172: 
-</span><span class=""> 1173: Restore all mock layers for a single method target.
+</span><span class=""> 1168: 	%mocked    = ();
+</span><span class=""> 1169: 	%mock_meta = ();
+</span><span class=""> 1170: 	@call_log  = ();
+</span><span class=""> 1171: 
+</span><span class=""> 1172: 	return;
+</span><span class=""> 1173: }
 </span><span class=""> 1174: 
-</span><span class=""> 1175:     restore &#39;My::Module::method&#39;;
+</span><span class=""> 1175: =head2 restore
 </span><span class=""> 1176: 
-</span><span class=""> 1177: If the method was never mocked this is a no-op.
+</span><span class=""> 1177: Restore all mock layers for a single method target.
 </span><span class=""> 1178: 
-</span><span class=""> 1179: =head3 API SPECIFICATION
+</span><span class=""> 1179:     restore &#39;My::Module::method&#39;;
 </span><span class=""> 1180: 
-</span><span class=""> 1181: =head4 Input
+</span><span class=""> 1181: If the method was never mocked this is a no-op.
 </span><span class=""> 1182: 
-</span><span class=""> 1183:     target -- Str
+</span><span class=""> 1183: =head3 API SPECIFICATION
 </span><span class=""> 1184: 
-</span><span class=""> 1185: =head4 Output
+</span><span class=""> 1185: =head4 Input
 </span><span class=""> 1186: 
-</span><span class=""> 1187:     returns: undef
+</span><span class=""> 1187:     target -- Str
 </span><span class=""> 1188: 
-</span><span class=""> 1189: =head3 MESSAGES
+</span><span class=""> 1189: =head4 Output
 </span><span class=""> 1190: 
-</span><span class=""> 1191:   &quot;restore requires a target&quot; -- undef target
+</span><span class=""> 1191:     returns: undef
 </span><span class=""> 1192: 
-</span><span class=""> 1193: =cut
+</span><span class=""> 1193: =head3 MESSAGES
 </span><span class=""> 1194: 
-</span><span class=""> 1195: sub restore {
-</span><span class=""> 1196: 	my $target = $_[0];
-</span><span class=""> 1197: 
-</span><span class=""> 1198: 	croak &#39;restore requires a target&#39; unless defined $target;
-</span><span class=""> 1199: 
-</span><span class=""> 1200: 	my ($package, $method) = _parse_target($target);
-</span><span class=""> 1201: 	my $full_method = &quot;${package}::${method}&quot;;
-</span><span class=""> 1202: 
-</span><span class=""> 1203: 	return unless exists $mocked{$full_method};
-</span><span class=""> 1204: 
-</span><span class=""> 1205: 	_drain_and_restore($full_method);
-</span><span class=""> 1206: 	delete $mocked{$full_method};
-</span><span class=""> 1207: 	delete $mock_meta{$full_method};
+</span><span class=""> 1195:   &quot;restore requires a target&quot; -- undef target
+</span><span class=""> 1196: 
+</span><span class=""> 1197: =cut
+</span><span class=""> 1198: 
+</span><span class=""> 1199: sub restore {
+</span><span class=""> 1200: 	my $target = $_[0];
+</span><span class=""> 1201: 
+</span><span class=""> 1202: 	croak &#39;restore requires a target&#39; unless defined $target;
+</span><span class=""> 1203: 
+</span><span class=""> 1204: 	my ($package, $method) = _parse_target($target);
+</span><span class=""> 1205: 	my $full_method = &quot;${package}::${method}&quot;;
+</span><span class=""> 1206: 
+</span><span class=""> 1207: 	return unless exists $mocked{$full_method};
 </span><span class=""> 1208: 
-</span><span class=""> 1209: 	return;
-</span><span class=""> 1210: }
-</span><span class=""> 1211: 
-</span><span class=""> 1212: =head2 mock_return
-</span><span class=""> 1213: 
-</span><span class=""> 1214: Mock a method to always return a fixed value.
+</span><span class=""> 1209: 	_drain_and_restore($full_method);
+</span><span class=""> 1210: 	delete $mocked{$full_method};
+</span><span class=""> 1211: 	delete $mock_meta{$full_method};
+</span><span class=""> 1212: 
+</span><span class=""> 1213: 	return;
+</span><span class=""> 1214: }
 </span><span class=""> 1215: 
-</span><span class=""> 1216:     mock_return &#39;My::Module::method&#39; =&gt; 42;
+</span><span class=""> 1216: =head2 mock_return
 </span><span class=""> 1217: 
-</span><span class=""> 1218: =head3 API SPECIFICATION
+</span><span class=""> 1218: Mock a method to always return a fixed value.
 </span><span class=""> 1219: 
-</span><span class=""> 1220: =head4 Input
+</span><span class=""> 1220:     mock_return &#39;My::Module::method&#39; =&gt; 42;
 </span><span class=""> 1221: 
-</span><span class=""> 1222:     target -- Str
-</span><span class=""> 1223:     value  -- Any
-</span><span class=""> 1224: 
-</span><span class=""> 1225: =head4 Output
-</span><span class=""> 1226: 
-</span><span class=""> 1227:     returns: undef
+</span><span class=""> 1222: =head3 API SPECIFICATION
+</span><span class=""> 1223: 
+</span><span class=""> 1224: =head4 Input
+</span><span class=""> 1225: 
+</span><span class=""> 1226:     target -- Str
+</span><span class=""> 1227:     value  -- Any
 </span><span class=""> 1228: 
-</span><span class=""> 1229: =head3 MESSAGES
+</span><span class=""> 1229: =head4 Output
 </span><span class=""> 1230: 
-</span><span class=""> 1231:   &quot;mock_return requires a target and a value&quot; -- target undefined
+</span><span class=""> 1231:     returns: undef
 </span><span class=""> 1232: 
-</span><span class=""> 1233: =cut
+</span><span class=""> 1233: =head3 MESSAGES
 </span><span class=""> 1234: 
-</span><span class=""> 1235: sub mock_return {
-</span><span class=""> 1236: 	my ($target, $value) = @_;
-</span><span class=""> 1237: 
-</span><span class=""> 1238: 	croak &#39;mock_return requires a target and a value&#39; unless defined $target;
-</span><span class=""> 1239: 
-</span><span class=""> 1240: 	local $TYPE = _T_MOCK_RETURN;
-</span><span class=""> 1241: 	mock $target =&gt; sub { $value };
-</span><span class=""> 1242: 
-</span><span class=""> 1243: 	return;
-</span><span class=""> 1244: }
-</span><span class=""> 1245: 
-</span><span class=""> 1246: =head2 mock_exception
-</span><span class=""> 1247: 
-</span><span class=""> 1248: Mock a method to always throw an exception.
+</span><span class=""> 1235:   &quot;mock_return requires a target and a value&quot; -- target undefined
+</span><span class=""> 1236: 
+</span><span class=""> 1237: =cut
+</span><span class=""> 1238: 
+</span><span class=""> 1239: sub mock_return {
+</span><span class=""> 1240: 	my ($target, $value) = @_;
+</span><span class=""> 1241: 
+</span><span class=""> 1242: 	croak &#39;mock_return requires a target and a value&#39; unless defined $target;
+</span><span class=""> 1243: 
+</span><span class=""> 1244: 	local $TYPE = _T_MOCK_RETURN;
+</span><span class=""> 1245: 	mock $target =&gt; sub { $value };
+</span><span class=""> 1246: 
+</span><span class=""> 1247: 	return;
+</span><span class=""> 1248: }
 </span><span class=""> 1249: 
-</span><span class=""> 1250:     mock_exception &#39;My::Module::method&#39; =&gt; &#39;something went wrong&#39;;
+</span><span class=""> 1250: =head2 mock_exception
 </span><span class=""> 1251: 
-</span><span class=""> 1252: =head3 API SPECIFICATION
+</span><span class=""> 1252: Mock a method to always throw an exception.
 </span><span class=""> 1253: 
-</span><span class=""> 1254: =head4 Input
+</span><span class=""> 1254:     mock_exception &#39;My::Module::method&#39; =&gt; &#39;something went wrong&#39;;
 </span><span class=""> 1255: 
-</span><span class=""> 1256:     target  -- Str
-</span><span class=""> 1257:     message -- Str
-</span><span class=""> 1258: 
-</span><span class=""> 1259: =head4 Output
-</span><span class=""> 1260: 
-</span><span class=""> 1261:     returns: undef
+</span><span class=""> 1256: =head3 API SPECIFICATION
+</span><span class=""> 1257: 
+</span><span class=""> 1258: =head4 Input
+</span><span class=""> 1259: 
+</span><span class=""> 1260:     target  -- Str
+</span><span class=""> 1261:     message -- Str
 </span><span class=""> 1262: 
-</span><span class=""> 1263: =head3 MESSAGES
+</span><span class=""> 1263: =head4 Output
 </span><span class=""> 1264: 
-</span><span class=""> 1265:   &quot;mock_exception requires a target and an exception message&quot; -- either missing
+</span><span class=""> 1265:     returns: undef
 </span><span class=""> 1266: 
-</span><span class=""> 1267: =cut
+</span><span class=""> 1267: =head3 MESSAGES
 </span><span class=""> 1268: 
-</span><span class=""> 1269: sub mock_exception {
-</span><span class=""> 1270: 	my ($target, $message) = @_;
-</span><span class=""> 1271: 
-</span><span class=""> 1272: 	croak &#39;mock_exception requires a target and an exception message&#39;
-</span><span class=""> 1273: 		unless defined $target &amp;&amp; defined $message;
-</span><span class=""> 1274: 
-</span><span class=""> 1275: 	local $TYPE = _T_MOCK_EXCEPT;
-</span><span class=""> 1276: 	mock $target =&gt; sub { croak $message };
-</span><span class=""> 1277: 
-</span><span class=""> 1278: 	return;
-</span><span class=""> 1279: }
-</span><span class=""> 1280: 
-</span><span class=""> 1281: =head2 mock_sequence
-</span><span class=""> 1282: 
-</span><span class=""> 1283: Mock a method to return a sequence of values over successive calls.
-</span><span class=""> 1284: The last value repeats when the sequence is exhausted.
-</span><span class=""> 1285: 
-</span><span class=""> 1286:     mock_sequence &#39;My::Module::method&#39; =&gt; (1, 2, 3);
-</span><span class=""> 1287: 
-</span><span class=""> 1288: =head3 API SPECIFICATION
+</span><span class=""> 1269:   &quot;mock_exception requires a target and an exception message&quot; -- either missing
+</span><span class=""> 1270: 
+</span><span class=""> 1271: =cut
+</span><span class=""> 1272: 
+</span><span class=""> 1273: sub mock_exception {
+</span><span class=""> 1274: 	my ($target, $message) = @_;
+</span><span class=""> 1275: 
+</span><span class=""> 1276: 	croak &#39;mock_exception requires a target and an exception message&#39;
+</span><span class=""> 1277: 		unless defined $target &amp;&amp; defined $message;
+</span><span class=""> 1278: 
+</span><span class=""> 1279: 	local $TYPE = _T_MOCK_EXCEPT;
+</span><span class=""> 1280: 	mock $target =&gt; sub { croak $message };
+</span><span class=""> 1281: 
+</span><span class=""> 1282: 	return;
+</span><span class=""> 1283: }
+</span><span class=""> 1284: 
+</span><span class=""> 1285: =head2 mock_sequence
+</span><span class=""> 1286: 
+</span><span class=""> 1287: Mock a method to return a sequence of values over successive calls.
+</span><span class=""> 1288: The last value repeats when the sequence is exhausted.
 </span><span class=""> 1289: 
-</span><span class=""> 1290: =head4 Input
+</span><span class=""> 1290:     mock_sequence &#39;My::Module::method&#39; =&gt; (1, 2, 3);
 </span><span class=""> 1291: 
-</span><span class=""> 1292:     target -- Str
-</span><span class=""> 1293:     values -- Array (one or more)
-</span><span class=""> 1294: 
-</span><span class=""> 1295: =head4 Output
-</span><span class=""> 1296: 
-</span><span class=""> 1297:     returns: undef
+</span><span class=""> 1292: =head3 API SPECIFICATION
+</span><span class=""> 1293: 
+</span><span class=""> 1294: =head4 Input
+</span><span class=""> 1295: 
+</span><span class=""> 1296:     target -- Str
+</span><span class=""> 1297:     values -- Array (one or more)
 </span><span class=""> 1298: 
-</span><span class=""> 1299: =head3 MESSAGES
+</span><span class=""> 1299: =head4 Output
 </span><span class=""> 1300: 
-</span><span class=""> 1301:   &quot;mock_sequence requires a target and at least one value&quot; -- empty value list
+</span><span class=""> 1301:     returns: undef
 </span><span class=""> 1302: 
-</span><span class=""> 1303: =cut
+</span><span class=""> 1303: =head3 MESSAGES
 </span><span class=""> 1304: 
-</span><span class=""> 1305: sub mock_sequence {
-</span><span class=""> 1306: 	my ($target, @values) = @_;
-</span><span class=""> 1307: 
-</span><span class=""> 1308: 	croak &#39;mock_sequence requires a target and at least one value&#39;
-</span><span class=""> 1309: 		unless defined $target &amp;&amp; @values;
-</span><span class=""> 1310: 
-</span><span class=""> 1311: 	my @queue = @values;
-</span><span class=""> 1312: 
-</span><span class=""> 1313: 	local $TYPE = _T_MOCK_SEQ;
-</span><span class=""> 1314: 	mock $target =&gt; sub {
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1315: 		return $queue[0] if @queue == 1;
-</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1316: 		return shift @queue;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1317: 	};
-</span><span class=""> 1318: 
-</span><span class=""> 1319: 	return;
-</span><span class=""> 1320: }
-</span><span class=""> 1321: 
-</span><span class=""> 1322: =head2 mock_once
-</span><span class=""> 1323: 
-</span><span class=""> 1324: Install a mock that fires exactly once. After the first call the previous
-</span><span class=""> 1325: implementation is automatically restored.
-</span><span class=""> 1326: 
-</span><span class=""> 1327:     mock_once &#39;My::Module::method&#39; =&gt; sub { &#39;temporary&#39; };
-</span><span class=""> 1328: 
-</span><span class=""> 1329: =head3 API SPECIFICATION
+</span><span class=""> 1305:   &quot;mock_sequence requires a target and at least one value&quot; -- empty value list
+</span><span class=""> 1306: 
+</span><span class=""> 1307: =cut
+</span><span class=""> 1308: 
+</span><span class=""> 1309: sub mock_sequence {
+</span><span class=""> 1310: 	my ($target, @values) = @_;
+</span><span class=""> 1311: 
+</span><span class=""> 1312: 	croak &#39;mock_sequence requires a target and at least one value&#39;
+</span><span class=""> 1313: 		unless defined $target &amp;&amp; @values;
+</span><span class=""> 1314: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1315: 	my @queue = @values;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1316: 
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1317: 	local $TYPE = _T_MOCK_SEQ;
+</span><span class=""> 1318: 	mock $target =&gt; sub {
+</span><span class=""> 1319: 		return $queue[0] if @queue == 1;
+</span><span class=""> 1320: 		return shift @queue;
+</span><span class=""> 1321: 	};
+</span><span class=""> 1322: 
+</span><span class=""> 1323: 	return;
+</span><span class=""> 1324: }
+</span><span class=""> 1325: 
+</span><span class=""> 1326: =head2 mock_once
+</span><span class=""> 1327: 
+</span><span class=""> 1328: Install a mock that fires exactly once. After the first call the previous
+</span><span class=""> 1329: implementation is automatically restored.
 </span><span class=""> 1330: 
-</span><span class=""> 1331: =head4 Input
+</span><span class=""> 1331:     mock_once &#39;My::Module::method&#39; =&gt; sub { &#39;temporary&#39; };
 </span><span class=""> 1332: 
-</span><span class=""> 1333:     target -- Str
-</span><span class=""> 1334:     code   -- CodeRef
-</span><span class=""> 1335: 
-</span><span class=""> 1336: =head4 Output
-</span><span class=""> 1337: 
-</span><span class=""> 1338:     returns: undef
+</span><span class=""> 1333: =head3 API SPECIFICATION
+</span><span class=""> 1334: 
+</span><span class=""> 1335: =head4 Input
+</span><span class=""> 1336: 
+</span><span class=""> 1337:     target -- Str
+</span><span class=""> 1338:     code   -- CodeRef
 </span><span class=""> 1339: 
-</span><span class=""> 1340: =head3 MESSAGES
+</span><span class=""> 1340: =head4 Output
 </span><span class=""> 1341: 
-</span><span class=""> 1342:   &quot;mock_once requires a target and a coderef&quot; -- missing or non-CODE factory
+</span><span class=""> 1342:     returns: undef
 </span><span class=""> 1343: 
-</span><span class=""> 1344: =head3 PSEUDOCODE
+</span><span class=""> 1344: =head3 MESSAGES
 </span><span class=""> 1345: 
-</span><span class=""> 1346:     parse target &acirc;&#134;&#146; (package, method)
-</span><span class=""> 1347:     wrapper = sub {
-</span><span class=""> 1348:         result = code(@_)
-</span><span class=""> 1349:         unmock(package, method)   -- pop this very layer
-</span><span class=""> 1350:         return result
-</span><span class=""> 1351:     }
-</span><span class=""> 1352:     install wrapper via mock() with TYPE=&#39;mock_once&#39;
-</span><span class=""> 1353: 
-</span><span class=""> 1354: =cut
-</span><span class=""> 1355: 
-</span><span class=""> 1356: sub mock_once {
-</span><span class=""> 1357: 	my ($target, $code) = @_;
-</span><span class=""> 1358: 
-</span><span class=""> 1359: 	croak &#39;mock_once requires a target and a coderef&#39;
-</span><span class=""> 1360: 		unless defined $target &amp;&amp; ref($code) eq &#39;CODE&#39;;
-</span><span class=""> 1361: 
-</span><span class=""> 1362: 	my ($package, $method) = _parse_target($target);
-</span><span class=""> 1363: 
-</span><span class=""> 1364: 	my $wrapper = sub {
-</span><span class=""> 1365: 		my @result = $code-&gt;(@_);
-</span><span class=""> 1366: 		Test::Mockingbird::unmock($package, $method);
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1367: 		return wantarray ? @result : $result[0];
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1368: 	};
-</span><span class=""> 1369: 
-</span><span class=""> 1370: 	local $TYPE = _T_MOCK_ONCE;
-</span><span class=""> 1371: 	mock $target =&gt; $wrapper;
-</span><span class=""> 1372: 
-</span><span class=""> 1373: 	return;
-</span><span class=""> 1374: }
-</span><span class=""> 1375: 
-</span><span class=""> 1376: =head2 assert_call_order
-</span><span class=""> 1377: 
-</span><span class=""> 1378: Assert that the named methods were called in left-to-right order.
+</span><span class=""> 1346:   &quot;mock_once requires a target and a coderef&quot; -- missing or non-CODE factory
+</span><span class=""> 1347: 
+</span><span class=""> 1348: =head3 PSEUDOCODE
+</span><span class=""> 1349: 
+</span><span class=""> 1350:     parse target &acirc;&#134;&#146; (package, method)
+</span><span class=""> 1351:     wrapper = sub {
+</span><span class=""> 1352:         result = code(@_)
+</span><span class=""> 1353:         unmock(package, method)   -- pop this very layer
+</span><span class=""> 1354:         return result
+</span><span class=""> 1355:     }
+</span><span class=""> 1356:     install wrapper via mock() with TYPE=&#39;mock_once&#39;
+</span><span class=""> 1357: 
+</span><span class=""> 1358: =cut
+</span><span class=""> 1359: 
+</span><span class=""> 1360: sub mock_once {
+</span><span class=""> 1361: 	my ($target, $code) = @_;
+</span><span class=""> 1362: 
+</span><span class=""> 1363: 	croak &#39;mock_once requires a target and a coderef&#39;
+</span><span class=""> 1364: 		unless defined $target &amp;&amp; ref($code) eq &#39;CODE&#39;;
+</span><span class=""> 1365: 
+</span><span class=""> 1366: 	my ($package, $method) = _parse_target($target);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1367: 
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1368: 	my $wrapper = sub {
+</span><span class=""> 1369: 		my @result = $code-&gt;(@_);
+</span><span class=""> 1370: 		Test::Mockingbird::unmock($package, $method);
+</span><span class=""> 1371: 		return wantarray ? @result : $result[0];
+</span><span class=""> 1372: 	};
+</span><span class=""> 1373: 
+</span><span class=""> 1374: 	local $TYPE = _T_MOCK_ONCE;
+</span><span class=""> 1375: 	mock $target =&gt; $wrapper;
+</span><span class=""> 1376: 
+</span><span class=""> 1377: 	return;
+</span><span class=""> 1378: }
 </span><span class=""> 1379: 
-</span><span class=""> 1380:     assert_call_order(&#39;A::fetch&#39;, &#39;B::process&#39;, &#39;C::save&#39;);
+</span><span class=""> 1380: =head2 assert_call_order
 </span><span class=""> 1381: 
-</span><span class=""> 1382: Produces one TAP ok/not-ok line and returns a boolean. Intervening calls
-</span><span class=""> 1383: to other methods are ignored.
-</span><span class=""> 1384: 
-</span><span class=""> 1385: =head3 API SPECIFICATION
-</span><span class=""> 1386: 
-</span><span class=""> 1387: =head4 Input
+</span><span class=""> 1382: Assert that the named methods were called in left-to-right order.
+</span><span class=""> 1383: 
+</span><span class=""> 1384:     assert_call_order(&#39;A::fetch&#39;, &#39;B::process&#39;, &#39;C::save&#39;);
+</span><span class=""> 1385: 
+</span><span class=""> 1386: Produces one TAP ok/not-ok line and returns a boolean. Intervening calls
+</span><span class=""> 1387: to other methods are ignored.
 </span><span class=""> 1388: 
-</span><span class=""> 1389:     methods -- Array of Str (two or more fully-qualified names)
+</span><span class=""> 1389: =head3 API SPECIFICATION
 </span><span class=""> 1390: 
-</span><span class=""> 1391: =head4 Output
+</span><span class=""> 1391: =head4 Input
 </span><span class=""> 1392: 
-</span><span class=""> 1393:     returns: Bool
+</span><span class=""> 1393:     methods -- Array of Str (two or more fully-qualified names)
 </span><span class=""> 1394: 
-</span><span class=""> 1395: =head3 MESSAGES
+</span><span class=""> 1395: =head4 Output
 </span><span class=""> 1396: 
-</span><span class=""> 1397:   &quot;assert_call_order requires at least two method names&quot; -- fewer than two given
+</span><span class=""> 1397:     returns: Bool
 </span><span class=""> 1398: 
-</span><span class=""> 1399: =cut
+</span><span class=""> 1399: =head3 MESSAGES
 </span><span class=""> 1400: 
-</span><span class=""> 1401: sub assert_call_order {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1402 → 1408 → 1415</span></span> 1402: 	my @expected = @_;
-</span><span class=""> 1403: 
-</span><span class=""> 1404: 	croak &#39;assert_call_order requires at least two method names&#39;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1405: 		unless @expected &gt;= 2;
-</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class=""> 1406: 
-</span><span class=""> 1407: 	my $pos = 0;
-</span><span class=""> 1408: 	for my $logged (@call_log) {
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1409: 		if ($logged eq $expected[$pos]) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1410: 			$pos++;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1411: 			last if $pos == @expected;
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1412: 		}
-</span><span class=""> 1413: 	}
-</span><span class=""> 1414: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1415 → 1418 → 1427</span></span> 1415: 	my $ok = ($pos == @expected);
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1416: 
-</span><span class=""> 1417: 	require Test::More;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1418: 	if ($ok) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1419: 		Test::More::pass(&quot;call order: &quot; . join(&#39; -&gt; &#39;, @expected));
-</span><span class=""> 1420: 	} else {
-</span><span class=""> 1421: 		Test::More::fail(&quot;call order: &quot; . join(&#39; -&gt; &#39;, @expected));
-</span><span class=""> 1422: 		Test::More::diag(
-</span><span class=""> 1423: 			&quot;Expected &#39;$expected[$pos]&#39; next but it was not in the call log&quot;
-</span><span class=""> 1424: 		);
-</span><span class=""> 1425: 	}
-</span><span class=""> 1426: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1427: 	return $ok;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1428: }
-</span><span class=""> 1429: 
-</span><span class=""> 1430: =head2 clear_call_log
-</span><span class=""> 1431: 
-</span><span class=""> 1432: Clear the call-order log without restoring mocks or spies.
+</span><span class=""> 1401:   &quot;assert_call_order requires at least two method names&quot; -- fewer than two given
+</span><span class=""> 1402: 
+</span><span class=""> 1403: =cut
+</span><span class=""> 1404: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1405: sub assert_call_order {
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1406 → 1412 → 1419</span></span> 1406: 	my @expected = @_;
+</span><span class=""> 1407: 
+</span><span class=""> 1408: 	croak &#39;assert_call_order requires at least two method names&#39;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1409: 		unless @expected &gt;= 2;
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1410: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1411: 	my $pos = 0;
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1412: 	for my $logged (@call_log) {
+</span><span class=""> 1413: 		if ($logged eq $expected[$pos]) {
+</span><span class=""> 1414: 			$pos++;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1415: 			last if $pos == @expected;
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1416: 		}
+</span><span class=""> 1417: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1418: 
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1419 → 1422 → 1431</span></span> 1419: 	my $ok = ($pos == @expected);
+</span><span class=""> 1420: 
+</span><span class=""> 1421: 	require Test::More;
+</span><span class=""> 1422: 	if ($ok) {
+</span><span class=""> 1423: 		Test::More::pass(&quot;call order: &quot; . join(&#39; -&gt; &#39;, @expected));
+</span><span class=""> 1424: 	} else {
+</span><span class=""> 1425: 		Test::More::fail(&quot;call order: &quot; . join(&#39; -&gt; &#39;, @expected));
+</span><span class=""> 1426: 		Test::More::diag(
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1427: 			&quot;Expected &#39;$expected[$pos]&#39; next but it was not in the call log&quot;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1428: 		);
+</span><span class=""> 1429: 	}
+</span><span class=""> 1430: 
+</span><span class=""> 1431: 	return $ok;
+</span><span class=""> 1432: }
 </span><span class=""> 1433: 
-</span><span class=""> 1434:     clear_call_log();
+</span><span class=""> 1434: =head2 clear_call_log
 </span><span class=""> 1435: 
-</span><span class=""> 1436: C&lt;restore_all()&gt; also clears the log automatically.
+</span><span class=""> 1436: Clear the call-order log without restoring mocks or spies.
 </span><span class=""> 1437: 
-</span><span class=""> 1438: =head3 API SPECIFICATION
+</span><span class=""> 1438:     clear_call_log();
 </span><span class=""> 1439: 
-</span><span class=""> 1440: =head4 Input
+</span><span class=""> 1440: C&lt;restore_all()&gt; also clears the log automatically.
 </span><span class=""> 1441: 
-</span><span class=""> 1442:     none
+</span><span class=""> 1442: =head3 API SPECIFICATION
 </span><span class=""> 1443: 
-</span><span class=""> 1444: =head4 Output
+</span><span class=""> 1444: =head4 Input
 </span><span class=""> 1445: 
-</span><span class=""> 1446:     returns: undef
+</span><span class=""> 1446:     none
 </span><span class=""> 1447: 
-</span><span class=""> 1448: =cut
+</span><span class=""> 1448: =head4 Output
 </span><span class=""> 1449: 
-</span><span class=""> 1450: sub clear_call_log {
-</span><span class=""> 1451: 	@call_log = ();
-</span><span class=""> 1452: 	return;
-</span><span class=""> 1453: }
-</span><span class=""> 1454: 
-</span><span class=""> 1455: # _record_call -- Private helper
-</span><span class=""> 1456: #
-</span><span class=""> 1457: # Purpose:      Append a fully-qualified method name to the call-order log.
-</span><span class=""> 1458: #               Used by Test::Mockingbird::Async to participate in
-</span><span class=""> 1459: #               assert_call_order() without crossing the lexical boundary of
-</span><span class=""> 1460: #               @call_log.
-</span><span class=""> 1461: # Entry:        $_[0] -- Str, fully-qualified method name
-</span><span class=""> 1462: # Exit:         undef
-</span><span class=""> 1463: # Side effects: Appends to @call_log
-</span><span class=""> 1464: sub _record_call {
-</span><span class=""> 1465: 	push @call_log, $_[0];
-</span><span class=""> 1466: 	return;
-</span><span class=""> 1467: }
-</span><span class=""> 1468: 
-</span><span class=""> 1469: =head2 diagnose_mocks
-</span><span class=""> 1470: 
-</span><span class=""> 1471: Return a structured hashref of all currently active mock layers.
+</span><span class=""> 1450:     returns: undef
+</span><span class=""> 1451: 
+</span><span class=""> 1452: =cut
+</span><span class=""> 1453: 
+</span><span class=""> 1454: sub clear_call_log {
+</span><span class=""> 1455: 	@call_log = ();
+</span><span class=""> 1456: 	return;
+</span><span class=""> 1457: }
+</span><span class=""> 1458: 
+</span><span class=""> 1459: # _record_call -- Private helper
+</span><span class=""> 1460: #
+</span><span class=""> 1461: # Purpose:      Append a fully-qualified method name to the call-order log.
+</span><span class=""> 1462: #               Used by Test::Mockingbird::Async to participate in
+</span><span class=""> 1463: #               assert_call_order() without crossing the lexical boundary of
+</span><span class=""> 1464: #               @call_log.
+</span><span class=""> 1465: # Entry:        $_[0] -- Str, fully-qualified method name
+</span><span class=""> 1466: # Exit:         undef
+</span><span class=""> 1467: # Side effects: Appends to @call_log
+</span><span class=""> 1468: sub _record_call {
+</span><span class=""> 1469: 	push @call_log, $_[0];
+</span><span class=""> 1470: 	return;
+</span><span class=""> 1471: }
 </span><span class=""> 1472: 
-</span><span class=""> 1473:     my $diag = diagnose_mocks();
-</span><span class=""> 1474:     # $diag-&gt;{&#39;My::Pkg::method&#39;} = {
-</span><span class=""> 1475:     #   depth            =&gt; 1,
-</span><span class=""> 1476:     #   layers           =&gt; [ { type =&gt; &#39;mock_return&#39;, installed_at =&gt; &#39;...&#39; } ],
-</span><span class=""> 1477:     # }
-</span><span class=""> 1478: 
-</span><span class=""> 1479: =head3 API SPECIFICATION
-</span><span class=""> 1480: 
-</span><span class=""> 1481: =head4 Input
+</span><span class=""> 1473: =head2 diagnose_mocks
+</span><span class=""> 1474: 
+</span><span class=""> 1475: Return a structured hashref of all currently active mock layers.
+</span><span class=""> 1476: 
+</span><span class=""> 1477:     my $diag = diagnose_mocks();
+</span><span class=""> 1478:     # $diag-&gt;{&#39;My::Pkg::method&#39;} = {
+</span><span class=""> 1479:     #   depth            =&gt; 1,
+</span><span class=""> 1480:     #   layers           =&gt; [ { type =&gt; &#39;mock_return&#39;, installed_at =&gt; &#39;...&#39; } ],
+</span><span class=""> 1481:     # }
 </span><span class=""> 1482: 
-</span><span class=""> 1483:     none
+</span><span class=""> 1483: =head3 API SPECIFICATION
 </span><span class=""> 1484: 
-</span><span class=""> 1485: =head4 Output
+</span><span class=""> 1485: =head4 Input
 </span><span class=""> 1486: 
-</span><span class=""> 1487:     returns: HashRef
+</span><span class=""> 1487:     none
 </span><span class=""> 1488: 
-</span><span class=""> 1489: =cut
+</span><span class=""> 1489: =head4 Output
 </span><span class=""> 1490: 
-</span><span class=""> 1491: sub diagnose_mocks {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1492 → 1494 → 1505</span></span> 1492: 	my %report;
-</span><span class=""> 1493: 
-</span><span class=""> 1494: 	for my $full_method (sort keys %mocked) {
-</span><span class=""> 1495: 		my $layers = $mock_meta{$full_method} // [];
-</span><span class=""> 1496: 		$report{$full_method} = {
-</span><span class=""> 1497: 			depth            =&gt; scalar @{ $mocked{$full_method} },
-</span><span class=""> 1498: 			layers           =&gt; [ @$layers ],
-</span><span class=""> 1499: 			# original_existed reflects whether the method existed before the
-</span><span class=""> 1500: 			# FIRST mock layer was installed (stored in the bottom-most meta entry)
-</span><span class=""> 1501: 			original_existed =&gt; (@$layers &amp;&amp; $layers-&gt;[0]{original_existed}) ? 1 : 0,
-</span><span class=""> 1502: 		};
-</span><span class=""> 1503: 	}
-</span><span class=""> 1504: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1505: 	return \%report;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1506: }
-</span><span class=""> 1507: 
-</span><span class=""> 1508: =head2 diagnose_mocks_pretty
-</span><span class=""> 1509: 
-</span><span class=""> 1510: Return a human-readable multi-line string of all active mock layers.
+</span><span class=""> 1491:     returns: HashRef
+</span><span class=""> 1492: 
+</span><span class=""> 1493: =cut
+</span><span class=""> 1494: 
+</span><span class=""> 1495: sub diagnose_mocks {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1496 → 1498 → 1509</span></span> 1496: 	my %report;
+</span><span class=""> 1497: 
+</span><span class=""> 1498: 	for my $full_method (sort keys %mocked) {
+</span><span class=""> 1499: 		my $layers = $mock_meta{$full_method} // [];
+</span><span class=""> 1500: 		$report{$full_method} = {
+</span><span class=""> 1501: 			depth            =&gt; scalar @{ $mocked{$full_method} },
+</span><span class=""> 1502: 			layers           =&gt; [ @$layers ],
+</span><span class=""> 1503: 			# original_existed reflects whether the method existed before the
+</span><span class=""> 1504: 			# FIRST mock layer was installed (stored in the bottom-most meta entry)
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1505: 			original_existed =&gt; (@$layers &amp;&amp; $layers-&gt;[0]{original_existed}) ? 1 : 0,
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1506: 		};
+</span><span class=""> 1507: 	}
+</span><span class=""> 1508: 
+</span><span class=""> 1509: 	return \%report;
+</span><span class=""> 1510: }
 </span><span class=""> 1511: 
-</span><span class=""> 1512: =head3 API SPECIFICATION
+</span><span class=""> 1512: =head2 diagnose_mocks_pretty
 </span><span class=""> 1513: 
-</span><span class=""> 1514: =head4 Input
+</span><span class=""> 1514: Return a human-readable multi-line string of all active mock layers.
 </span><span class=""> 1515: 
-</span><span class=""> 1516:     none
+</span><span class=""> 1516: =head3 API SPECIFICATION
 </span><span class=""> 1517: 
-</span><span class=""> 1518: =head4 Output
+</span><span class=""> 1518: =head4 Input
 </span><span class=""> 1519: 
-</span><span class=""> 1520:     returns: Str
+</span><span class=""> 1520:     none
 </span><span class=""> 1521: 
-</span><span class=""> 1522: =cut
+</span><span class=""> 1522: =head4 Output
 </span><span class=""> 1523: 
-</span><span class=""> 1524: sub diagnose_mocks_pretty {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1525 → 1528 → 1540</span></span> 1525: 	my $diag = diagnose_mocks();
-</span><span class=""> 1526: 	my @out;
+</span><span class=""> 1524:     returns: Str
+</span><span class=""> 1525: 
+</span><span class=""> 1526: =cut
 </span><span class=""> 1527: 
-</span><span class=""> 1528: 	for my $full_method (sort keys %$diag) {
-</span><span class=""> 1529: 		my $entry = $diag-&gt;{$full_method};
-</span><span class=""> 1530: 		push @out, &quot;$full_method:&quot;;
-</span><span class=""> 1531: 		push @out, &quot;  depth: $entry-&gt;{depth}&quot;;
-</span><span class=""> 1532: 		push @out, &quot;  original_existed: $entry-&gt;{original_existed}&quot;;
-</span><span class=""> 1533: 		for my $layer (@{ $entry-&gt;{layers} }) {
-</span><span class=""> 1534: 			push @out, sprintf &quot;  - type: %-14s installed_at: %s&quot;,
-</span><span class=""> 1535: 				$layer-&gt;{type}, $layer-&gt;{installed_at};
-</span><span class=""> 1536: 		}
-</span><span class=""> 1537: 		push @out, &#39;&#39;;
-</span><span class=""> 1538: 	}
-</span><span class=""> 1539: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1540: 	return join &quot;\n&quot;, @out;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1541: }
-</span><span class=""> 1542: 
-</span><span class=""> 1543: # _drain_and_restore -- Private helper
-</span><span class=""> 1544: #
-</span><span class=""> 1545: # Purpose:      Pop all layers from the mock stack for a single target and
-</span><span class=""> 1546: #               restore the bottom-most saved coderef to the symbol table.
-</span><span class=""> 1547: #               Does NOT clean up %mocked or %mock_meta -- callers must do
-</span><span class=""> 1548: #               that themselves.
-</span><span class=""> 1549: # Entry:        $_[0] -- Str, fully-qualified method name
-</span><span class=""> 1550: # Exit:         undef
-</span><span class=""> 1551: # Side effects: Modifies the symbol table for the target.
-</span><span class=""> 1552: sub _drain_and_restore {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1553 → 1556 → 1560</span></span> 1553: 	my $full_method = $_[0];
-</span><span class=""> 1554: 
-</span><span class=""> 1555: 	my $final_prev;
-</span><span class=""> 1556: 	while (@{ $mocked{$full_method} }) {
-</span><span class=""> 1557: 		$final_prev = pop @{ $mocked{$full_method} };
-</span><span class=""> 1558: 	}
-</span><span class=""> 1559: 
-</span><span class=""> 1560: 	_restore_slot($full_method, $final_prev);
-</span><span class=""> 1561: 
-</span><span class=""> 1562: 	return;
-</span><span class=""> 1563: }
-</span><span class=""> 1564: 
-</span><span class=""> 1565: # _capture_slot -- Private helper
-</span><span class=""> 1566: #
-</span><span class=""> 1567: # Purpose:      Snapshot a target&#39;s CODE slot before a layer is installed.
-</span><span class=""> 1568: # Entry:        $_[0] -- Str, fully-qualified sub name
-</span><span class=""> 1569: # Exit:         ($existed, $saved) -- $existed is 1 if a sub with a body is
-</span><span class=""> 1570: #               installed, else 0.  $saved is a reference to the current
-</span><span class=""> 1571: #               CODE slot, or undef if no sub of that name has been declared
-</span><span class=""> 1572: #               at all.  In the undef case \&amp;{...} is deliberately NOT taken:
-</span><span class=""> 1573: #               it would auto-vivify an empty stub, and restoring that stub
-</span><span class=""> 1574: #               would shadow any inherited method of the same name.
-</span><span class=""> 1575: # Side effects: None.
-</span><span class=""> 1576: sub _capture_slot {
-</span><span class=""> 1577: 	my $full = $_[0];
-</span><span class=""> 1578: 
-</span><span class=""> 1579: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class=""> 1580: 	my $existed = defined(&amp;{$full}) ? 1 : 0;
-</span><span class=""> 1581: 	my $saved   = exists(&amp;{$full}) ? \&amp;{$full} : undef;
+</span><span class=""> 1528: sub diagnose_mocks_pretty {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1529 → 1532 → 1544</span></span> 1529: 	my $diag = diagnose_mocks();
+</span><span class=""> 1530: 	my @out;
+</span><span class=""> 1531: 
+</span><span class=""> 1532: 	for my $full_method (sort keys %$diag) {
+</span><span class=""> 1533: 		my $entry = $diag-&gt;{$full_method};
+</span><span class=""> 1534: 		push @out, &quot;$full_method:&quot;;
+</span><span class=""> 1535: 		push @out, &quot;  depth: $entry-&gt;{depth}&quot;;
+</span><span class=""> 1536: 		push @out, &quot;  original_existed: $entry-&gt;{original_existed}&quot;;
+</span><span class=""> 1537: 		for my $layer (@{ $entry-&gt;{layers} }) {
+</span><span class=""> 1538: 			push @out, sprintf &quot;  - type: %-14s installed_at: %s&quot;,
+</span><span class=""> 1539: 				$layer-&gt;{type}, $layer-&gt;{installed_at};
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1540: 		}
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1541: 		push @out, &#39;&#39;;
+</span><span class=""> 1542: 	}
+</span><span class=""> 1543: 
+</span><span class=""> 1544: 	return join &quot;\n&quot;, @out;
+</span><span class=""> 1545: }
+</span><span class=""> 1546: 
+</span><span class=""> 1547: # _drain_and_restore -- Private helper
+</span><span class=""> 1548: #
+</span><span class=""> 1549: # Purpose:      Pop all layers from the mock stack for a single target and
+</span><span class=""> 1550: #               restore the bottom-most saved coderef to the symbol table.
+</span><span class=""> 1551: #               Does NOT clean up %mocked or %mock_meta -- callers must do
+</span><span class=""> 1552: #               that themselves.
+</span><span class=""> 1553: # Entry:        $_[0] -- Str, fully-qualified method name
+</span><span class=""> 1554: # Exit:         undef
+</span><span class=""> 1555: # Side effects: Modifies the symbol table for the target.
+</span><span class=""> 1556: sub _drain_and_restore {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1557 → 1560 → 1564</span></span> 1557: 	my $full_method = $_[0];
+</span><span class=""> 1558: 
+</span><span class=""> 1559: 	my $final_prev;
+</span><span class=""> 1560: 	while (@{ $mocked{$full_method} }) {
+</span><span class=""> 1561: 		$final_prev = pop @{ $mocked{$full_method} };
+</span><span class=""> 1562: 	}
+</span><span class=""> 1563: 
+</span><span class=""> 1564: 	_restore_slot($full_method, $final_prev);
+</span><span class=""> 1565: 
+</span><span class=""> 1566: 	return;
+</span><span class=""> 1567: }
+</span><span class=""> 1568: 
+</span><span class=""> 1569: # _capture_slot -- Private helper
+</span><span class=""> 1570: #
+</span><span class=""> 1571: # Purpose:      Snapshot a target&#39;s CODE slot before a layer is installed.
+</span><span class=""> 1572: # Entry:        $_[0] -- Str, fully-qualified sub name
+</span><span class=""> 1573: # Exit:         ($existed, $saved) -- $existed is 1 if a sub with a body is
+</span><span class=""> 1574: #               installed, else 0.  $saved is a reference to the current
+</span><span class=""> 1575: #               CODE slot, or undef if no sub of that name has been declared
+</span><span class=""> 1576: #               at all.  In the undef case \&amp;{...} is deliberately NOT taken:
+</span><span class=""> 1577: #               it would auto-vivify an empty stub, and restoring that stub
+</span><span class=""> 1578: #               would shadow any inherited method of the same name.
+</span><span class=""> 1579: # Side effects: None.
+</span><span class=""> 1580: sub _capture_slot {
+</span><span class=""> 1581: 	my $full = $_[0];
 </span><span class=""> 1582: 
-</span><span class=""> 1583: 	return ($existed, $saved);
-</span><span class=""> 1584: }
-</span><span class=""> 1585: 
-</span><span class=""> 1586: # _restore_slot -- Private helper
-</span><span class=""> 1587: #
-</span><span class=""> 1588: # Purpose:      Put a saved CODE slot back (the inverse of _capture_slot).
-</span><span class=""> 1589: # Entry:        $_[0] -- Str, fully-qualified sub name
-</span><span class=""> 1590: #               $_[1] -- CodeRef saved by _capture_slot, or undef
-</span><span class=""> 1591: # Exit:         undef
-</span><span class=""> 1592: # Side effects: Modifies the symbol table for the target.  The GV itself is
-</span><span class=""> 1593: #               never deleted (except under CORE::GLOBAL, below) because
-</span><span class=""> 1594: #               compiled direct-call ops cache the GV at compile time; a new
-</span><span class=""> 1595: #               GV would be invisible to them.
-</span><span class=""> 1596: sub _restore_slot {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1597 → 1601 → 1626</span></span> 1597: 	my ($full, $prev) = @_;
-</span><span class=""> 1598: 
-</span><span class=""> 1599: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class=""> 1600: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1601: 	if (defined $prev) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1602: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
-</span><span class=""> 1603: 		*{$full} = $prev;
-</span><span class=""> 1604: 	} elsif ($full =~ /^CORE::GLOBAL::([^:]+)$/) {
-</span><span class=""> 1605: 		# No prior CORE::GLOBAL override existed (mock_core pushed undef).
-</span><span class=""> 1606: 		# Delete the stash entry entirely so Perl&#39;s builtin lookup falls back
-</span><span class=""> 1607: 		# to the real CORE function.  Reinstating an undef-stub CV is not
-</span><span class=""> 1608: 		# sufficient: Perl treats any non-NULL CV in CORE::GLOBAL as an active
-</span><span class=""> 1609: 		# user override, so the real builtin would never be reached.
-</span><span class=""> 1610: 		delete $CORE::GLOBAL::{$1};
-</span><span class=""> 1611: 	} else {
-</span><span class=""> 1612: 		# No sub was declared before the first layer went on.  Empty the CODE
-</span><span class=""> 1613: 		# slot while keeping the GV and its other slots, so that method lookup
-</span><span class=""> 1614: 		# falls through to @ISA again and a direct call dies with
-</span><span class=""> 1615: 		# &quot;Undefined subroutine&quot;.  Assigning undef to a glob empties every
-</span><span class=""> 1616: 		# slot, so the non-CODE ones are saved and put back.
-</span><span class=""> 1617: 		my ($package) = $full =~ /^(.*)::[^:]+$/;
-</span><span class=""> 1618: 		my $gv   = \*{$full};
-</span><span class=""> 1619: 		my %keep = map { $_ =&gt; *{$gv}{$_} }
-</span><span class=""> 1620: 			grep { defined *{$gv}{$_} } qw(SCALAR ARRAY HASH IO FORMAT);
-</span><span class=""> 1621: 		undef *{$gv};
-</span><span class=""> 1622: 		*{$gv} = $keep{$_} for keys %keep;
-</span><span class=""> 1623: 		mro::method_changed_in($package);
-</span><span class=""> 1624: 	}
-</span><span class=""> 1625: 
-</span><span class=""> 1626: 	return;
-</span><span class=""> 1627: }
+</span><span class=""> 1583: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
+</span><span class=""> 1584: 	my $existed = defined(&amp;{$full}) ? 1 : 0;
+</span><span class=""> 1585: 	my $saved   = exists(&amp;{$full}) ? \&amp;{$full} : undef;
+</span><span class=""> 1586: 
+</span><span class=""> 1587: 	return ($existed, $saved);
+</span><span class=""> 1588: }
+</span><span class=""> 1589: 
+</span><span class=""> 1590: # _set_slot -- Private helper
+</span><span class=""> 1591: #
+</span><span class=""> 1592: # Purpose:      Install a sub, quietly replacing any there already.
+</span><span class=""> 1593: # Entry:        $_[0] -- Str, fully-qualified sub name
+</span><span class=""> 1594: #               $_[1] -- CodeRef
+</span><span class=""> 1595: # Exit:         undef
+</span><span class=""> 1596: # Notes:        Older perls give &quot;Constant subroutine redefined&quot; whatever
+</span><span class=""> 1597: #               &#39;no warnings&#39; says, so that one message is filtered out and
+</span><span class=""> 1598: #               the rest go to the caller&#39;s handler.
+</span><span class=""> 1599: sub _set_slot {
+</span><span class=""> 1600: 	my ($full, $code) = @_;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1601: 
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1602: 	my $outer = $SIG{__WARN__};
+</span><span class=""> 1603: 	local $SIG{__WARN__} = sub {
+</span><span class=""> 1604: 		return if $_[0] =~ /^Constant subroutine \S+ redefined/;
+</span><span class=""> 1605: 		return $outer-&gt;(@_) if ref($outer) eq &#39;CODE&#39;;
+</span><span class=""> 1606: 		warn @_;
+</span><span class=""> 1607: 	};
+</span><span class=""> 1608: 
+</span><span class=""> 1609: 	no warnings &#39;redefine&#39;, &#39;prototype&#39;;
+</span><span class=""> 1610: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
+</span><span class=""> 1611: 	*{$full} = $code;
+</span><span class=""> 1612: 
+</span><span class=""> 1613: 	return;
+</span><span class=""> 1614: }
+</span><span class=""> 1615: 
+</span><span class=""> 1616: # _restore_slot -- Private helper
+</span><span class=""> 1617: #
+</span><span class=""> 1618: # Purpose:      Put a saved CODE slot back (the inverse of _capture_slot).
+</span><span class=""> 1619: # Entry:        $_[0] -- Str, fully-qualified sub name
+</span><span class=""> 1620: #               $_[1] -- CodeRef saved by _capture_slot, or undef
+</span><span class=""> 1621: # Exit:         undef
+</span><span class=""> 1622: # Side effects: Modifies the symbol table for the target.  The GV itself is
+</span><span class=""> 1623: #               never deleted (except under CORE::GLOBAL, below) because
+</span><span class=""> 1624: #               compiled direct-call ops cache the GV at compile time; a new
+</span><span class=""> 1625: #               GV would be invisible to them.
+</span><span class=""> 1626: sub _restore_slot {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1627 → 1631 → 1656</span></span> 1627: 	my ($full, $prev) = @_;
 </span><span class=""> 1628: 
-</span><span class=""> 1629: # _call_through -- Private helper
-</span><span class=""> 1630: #
-</span><span class=""> 1631: # Purpose:      Return the coderef a call-through wrapper (spy, before,
-</span><span class=""> 1632: #               after, around, async_spy) should delegate to.
-</span><span class=""> 1633: # Entry:        $_[0] -- Str, package; $_[1] -- Str, method
-</span><span class=""> 1634: # Exit:         CodeRef.  If a sub of that name is declared in the package it
-</span><span class=""> 1635: #               is returned directly.  Otherwise a delegator is returned that,
-</span><span class=""> 1636: #               at call time, finds the method in the package&#39;s parent classes
-</span><span class=""> 1637: #               (as Perl&#39;s own method lookup would once the wrapper is
-</span><span class=""> 1638: #               removed) and croaks &quot;Undefined subroutine&quot; if there is none.
-</span><span class=""> 1639: #               Taking \&amp;{...} here instead would return a stub that re-enters
-</span><span class=""> 1640: #               the wrapper through the GV and loops forever.
-</span><span class=""> 1641: # Side effects: None.
-</span><span class=""> 1642: sub _call_through {
-</span><span class=""> 1643: 	my ($package, $method) = @_;
-</span><span class=""> 1644: 	my $full = &quot;${package}::${method}&quot;;
-</span><span class=""> 1645: 
-</span><span class=""> 1646: 	{
-</span><span class=""> 1647: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1648: 		return \&amp;{$full} if exists &amp;{$full};
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1649: 	}
-</span><span class=""> 1650: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1651: 	return sub {
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1652: 		my $code = _inherited_method($package, $method)
-</span><span class=""> 1653: 			or croak &quot;Undefined subroutine &amp;$full called&quot;;
-</span><span class=""> 1654: 		goto &amp;$code;
-</span><span class=""> 1655: 	};
-</span><span class=""> 1656: }
-</span><span class=""> 1657: 
-</span><span class=""> 1658: # _inherited_method -- Private helper
-</span><span class=""> 1659: #
-</span><span class=""> 1660: # Purpose:      Find a method in a package&#39;s ancestors, skipping the package
-</span><span class=""> 1661: #               itself.
-</span><span class=""> 1662: # Entry:        $_[0] -- Str, package; $_[1] -- Str, method
-</span><span class=""> 1663: # Exit:         CodeRef of the first defined ancestor implementation in
-</span><span class=""> 1664: #               method resolution order (UNIVERSAL last), or undef if none.
-</span><span class=""> 1665: # Side effects: None.
-</span><span class=""> 1666: sub _inherited_method {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1667 → 1673 → 1677</span></span> 1667: 	my ($package, $method) = @_;
-</span><span class=""> 1668: 
-</span><span class=""> 1669: 	my (undef, @ancestors) = @{ mro::get_linear_isa($package) };
-</span><span class=""> 1670: 	push @ancestors, &#39;UNIVERSAL&#39; unless $package eq &#39;UNIVERSAL&#39;;
-</span><span class=""> 1671: 
-</span><span class=""> 1672: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class=""> 1673: 	for my $class (@ancestors) {
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1674: 		return \&amp;{&quot;${class}::${method}&quot;} if defined &amp;{&quot;${class}::${method}&quot;};
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1675: 	}
-</span><span class=""> 1676: 
-</span><span class=""> 1677: 	return;
-</span><span class=""> 1678: }
-</span><span class=""> 1679: 
-</span><span class=""> 1680: # _parse_target -- Private helper
-</span><span class=""> 1681: #
-</span><span class=""> 1682: # Purpose:      Normalise both shorthand (&#39;Pkg::method&#39;) and longhand
-</span><span class=""> 1683: #               (&#39;Pkg&#39;, &#39;method&#39;) call forms into a ($package, $method) pair.
-</span><span class=""> 1684: # Entry:        @_ -- one arg for shorthand, two args for longhand
-</span><span class=""> 1685: # Exit:         ($package, $method) -- list of two strings
-</span><span class=""> 1686: sub _parse_target {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1687 → 1690 → 1694</span></span> 1687: 	my ($arg1, $arg2) = @_;
-</span><span class=""> 1688: 
-</span><span class=""> 1689: 	# Shorthand: single &#39;Pkg::method&#39; string -- arg2 is absent (undef)
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1690: 	if (defined $arg1 &amp;&amp; !defined $arg2 &amp;&amp; $arg1 =~ /^(.*)::([^:]+)$/) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1691: 		return ($1, $2);
-</span><span class=""> 1692: 	}
-</span><span class=""> 1693: 
-</span><span class=""> 1694: 	return ($arg1, $arg2);
-</span><span class=""> 1695: }
-</span><span class=""> 1696: 
-</span><span class=""> 1697: # _caller_info -- Private helper
-</span><span class=""> 1698: #
-</span><span class=""> 1699: # Purpose:      Walk up the call stack to find the first frame outside any
-</span><span class=""> 1700: #               Test::Mockingbird namespace.  Returns a human-readable
-</span><span class=""> 1701: #               &quot;file line N&quot; string for use in installed_at diagnostics.
-</span><span class=""> 1702: #               This ensures that sugar functions (mock_return, mock_once,
-</span><span class=""> 1703: #               etc.) report the user&#39;s call site, not their own location.
-</span><span class=""> 1704: # Entry:        none
-</span><span class=""> 1705: # Exit:         Str, e.g. &quot;t/my_test.t line 42&quot;
-</span><span class=""> 1706: sub _caller_info {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1707 → 1708 → 1712</span></span> 1707: 	my $level = 1;
-</span><span class=""> 1708: 	while (my @info = caller($level)) {
-</span><span class=""> 1709: 		last unless $info[0] =~ /^Test::Mockingbird/;
-</span><span class=""> 1710: 		$level++;
-</span><span class=""> 1711: 	}
-</span><span class=""> 1712: 	my @info = caller($level);
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1713: 	return defined $info[1] ? &quot;$info[1] line $info[2]&quot; : &#39;(unknown)&#39;;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1714: }
-</span><span class=""> 1715: 
-</span><span class=""> 1716: # _get_prototype -- Private helper
-</span><span class=""> 1717: #
-</span><span class=""> 1718: # Return the prototype string of a named sub, if any.
-</span><span class=""> 1719: #
-</span><span class=""> 1720: # Entry:        $_[0] -- Str, fully-qualified sub name
-</span><span class=""> 1721: # Exit:         Str or undef
-</span><span class=""> 1722: sub _get_prototype {
-</span><span class=""> 1723: 	my $full = $_[0];
-</span><span class=""> 1724: 
-</span><span class=""> 1725: 	# All components (package segments and the sub name itself) must start
-</span><span class=""> 1726: 	# with a letter or underscore -- Perl identifiers cannot begin with a digit.
-</span><span class=""> 1727: 	croak &quot;Invalid fully-qualified name &#39;$full&#39;&quot;
-</span><span class=""> 1728: 		unless $full =~ /^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)+$/;
-</span><span class=""> 1729: 
-</span><span class=""> 1730: 	my ($pkg, $sub) = $full =~ /^(.*)::([^:]+)$/;
-</span><span class=""> 1731: 	my $code = $pkg-&gt;can($sub) or return;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1732: 	return prototype($code);
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1733: }
-</span><span class=""> 1734: 
-</span><span class=""> 1735: # _core_delegator -- Private helper
-</span><span class=""> 1736: #
-</span><span class=""> 1737: # Purpose:      Build the $call_core coderef that mock_core() passes to the
-</span><span class=""> 1738: #               replacement, calling the real CORE::$name directly (which
-</span><span class=""> 1739: #               bypasses any CORE::GLOBAL override).  It must be string-eval&#39;d
-</span><span class=""> 1740: #               because CORE:: names are compile-time constructs with no
-</span><span class=""> 1741: #               runtime coderef.
-</span><span class=""> 1742: # Entry:        $_[0] -- Str, builtin name; $_[1] -- Str|undef, its prototype
-</span><span class=""> 1743: # Exit:         CodeRef.  When the prototype is a fixed list of scalar-like
-</span><span class=""> 1744: #               slots (e.g. &#39;&#39; for time, &#39;$$;$&#39; for index, &#39;*\$$;$&#39; for read)
-</span><span class=""> 1745: #               the arguments are passed by position, choosing the call by
-</span><span class=""> 1746: #               argument count, since CORE::time(@_) or CORE::index(@_) does
-</span><span class=""> 1747: #               not compile.  A lone &#39;_&#39; passes $_[0], avoiding the &quot;Array
-</span><span class=""> 1748: #               passed to stat will be coerced to a scalar&quot; warning.  Other
-</span><span class=""> 1749: #               prototypes pass @_.  If no call compiles, the delegator
-</span><span class=""> 1750: #               croaks when invoked, so the builtin can still be mocked as
-</span><span class=""> 1751: #               long as the replacement does not call through.
-</span><span class=""> 1752: # Side effects: None.
-</span><span class=""> 1753: sub _core_delegator {
-</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1754 → 1757 → 1777</span></span> 1754: 	my ($name, $proto) = @_;
-</span><span class=""> 1755: 
-</span><span class=""> 1756: 	my $code;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1757: 	if (defined $proto &amp;&amp; $proto eq &#39;_&#39;) {
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1758: 		$code = &quot;CORE::$name(\$_[0])&quot;;
-</span><span class=""> 1759: 	} elsif (defined $proto &amp;&amp; $proto =~ /^((?:\\?[\$_*])*);?((?:\\?[\$_*])*)$/) {
-</span><span class=""> 1760: 		# Required slots, then optional ones after the &#39;;&#39; (if any)
-</span><span class=""> 1761: 		my ($req, $opt) = ($1, $2);
-</span><span class=""> 1762: 		my $min = () = $req =~ /[\$_*]/g;
-</span><span class=""> 1763: 		my $max = $min + (() = $opt =~ /[\$_*]/g);
-</span><span class=""> 1764: 		my @calls = map {
-</span><span class=""> 1765: 			my $n = $_;
-</span><span class=""> 1766: 			&quot;CORE::$name(&quot; . join(&#39;, &#39;, map { &quot;\$_[$_]&quot; } 0 .. $n - 1) . &#39;)&#39;;
-</span><span class=""> 1767: 		} $min .. $max;
-</span><span class=""> 1768: 		# Most arguments first: &#39;@_ &gt;= 3 ? f(a,b,c) : @_ &gt;= 2 ? f(a,b) : f(a)&#39;
-</span><span class=""> 1769: 		$code = pop @calls;
-</span><span class=""> 1770: 		for my $n (reverse $min .. $max - 1) {
-</span><span class=""> 1771: 			$code = &quot;\@_ &gt; $n ? $code : &quot; . pop @calls;
-</span><span class=""> 1772: 		}
-</span><span class=""> 1773: 	} else {
-</span><span class=""> 1774: 		$code = &quot;CORE::$name(\@_)&quot;;
-</span><span class=""> 1775: 	}
-</span><span class=""> 1776: 
-</span><span class=""> 1777: 	my $sub = eval &quot;sub { no warnings &#39;syntax&#39;; $code }&quot;;  ## no critic (ProhibitStringyEval)
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1778: 	return $sub if $sub;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1779: 
-</span><span class=""> 1780: 	my $err = $@;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1781: 	return sub { croak &quot;mock_core: cannot call through to CORE::$name: $err&quot; };
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1782: }
-</span><span class=""> 1783: 
-</span><span class=""> 1784: # _is_name -- Private helper
-</span><span class=""> 1785: #
-</span><span class=""> 1786: # Purpose:      True if the argument can name a package or sub: defined and
-</span><span class=""> 1787: #               non-empty.  Plain truthiness would reject the valid name &#39;0&#39;.
-</span><span class=""> 1788: # Entry:        $_[0] -- Any
-</span><span class=""> 1789: # Exit:         Bool
-</span><span class=""> 1790: sub _is_name {
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1791: 	return defined $_[0] &amp;&amp; length $_[0];
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1792: }
-</span><span class=""> 1793: 
-</span><span class=""> 1794: # _is_core_overridable -- Private helper
-</span><span class=""> 1795: #
-</span><span class=""> 1796: # Determine whether a bare name refers to a CORE builtin that
-</span><span class=""> 1797: #       Perl allows packages to shadow with a user sub.
-</span><span class=""> 1798: # Entry:        $_[0] -- Str, simple identifier (no &#39;CORE::&#39; prefix)
-</span><span class=""> 1799: # Exit:         Bool -- true if prototype(&quot;CORE::$name&quot;) succeeds (even if
-</span><span class=""> 1800: #               the returned prototype is undef, meaning &quot;no prototype&quot;)
-</span><span class=""> 1801: sub _is_core_overridable {
-</span><span class=""> 1802: 	my $name = $_[0];
-</span><span class=""> 1803: 	local $@;
-</span><span class=""> 1804: 	eval { my $p = prototype(&quot;CORE::$name&quot;); 1 };
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1805: 	return !$@;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1806: }
-</span><span class=""> 1807: 
-</span><span class=""> 1808: =head1 SUPPORT
-</span><span class=""> 1809: 
-</span><span class=""> 1810: This module is provided as-is without any warranty.
+</span><span class=""> 1629: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
+</span><span class=""> 1630: 
+</span><span class=""> 1631: 	if (defined $prev) {
+</span><span class=""> 1632: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
+</span><span class=""> 1633: 		_set_slot($full, $prev);
+</span><span class=""> 1634: 	} elsif ($full =~ /^CORE::GLOBAL::([^:]+)$/) {
+</span><span class=""> 1635: 		# No prior CORE::GLOBAL override existed (mock_core pushed undef).
+</span><span class=""> 1636: 		# Delete the stash entry entirely so Perl&#39;s builtin lookup falls back
+</span><span class=""> 1637: 		# to the real CORE function.  Reinstating an undef-stub CV is not
+</span><span class=""> 1638: 		# sufficient: Perl treats any non-NULL CV in CORE::GLOBAL as an active
+</span><span class=""> 1639: 		# user override, so the real builtin would never be reached.
+</span><span class=""> 1640: 		delete $CORE::GLOBAL::{$1};
+</span><span class=""> 1641: 	} else {
+</span><span class=""> 1642: 		# No sub was declared before the first layer went on.  Empty the CODE
+</span><span class=""> 1643: 		# slot while keeping the GV and its other slots, so that method lookup
+</span><span class=""> 1644: 		# falls through to @ISA again and a direct call dies with
+</span><span class=""> 1645: 		# &quot;Undefined subroutine&quot;.  Assigning undef to a glob empties every
+</span><span class=""> 1646: 		# slot, so the non-CODE ones are saved and put back.
+</span><span class=""> 1647: 		my ($package) = $full =~ /^(.*)::[^:]+$/;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1648: 		my $gv   = \*{$full};
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1649: 		my %keep = map { $_ =&gt; *{$gv}{$_} }
+</span><span class=""> 1650: 			grep { defined *{$gv}{$_} } qw(SCALAR ARRAY HASH IO FORMAT);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1651: 		undef *{$gv};
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1652: 		*{$gv} = $keep{$_} for keys %keep;
+</span><span class=""> 1653: 		mro::method_changed_in($package);
+</span><span class=""> 1654: 	}
+</span><span class=""> 1655: 
+</span><span class=""> 1656: 	return;
+</span><span class=""> 1657: }
+</span><span class=""> 1658: 
+</span><span class=""> 1659: # _call_through -- Private helper
+</span><span class=""> 1660: #
+</span><span class=""> 1661: # Purpose:      Return the coderef a call-through wrapper (spy, before,
+</span><span class=""> 1662: #               after, around, async_spy) should delegate to.
+</span><span class=""> 1663: # Entry:        $_[0] -- Str, package; $_[1] -- Str, method
+</span><span class=""> 1664: # Exit:         CodeRef.  If a sub of that name is declared in the package it
+</span><span class=""> 1665: #               is returned directly.  Otherwise a delegator is returned that,
+</span><span class=""> 1666: #               at call time, finds the method in the package&#39;s parent classes
+</span><span class=""> 1667: #               (as Perl&#39;s own method lookup would once the wrapper is
+</span><span class=""> 1668: #               removed) and croaks &quot;Undefined subroutine&quot; if there is none.
+</span><span class=""> 1669: #               Taking \&amp;{...} here instead would return a stub that re-enters
+</span><span class=""> 1670: #               the wrapper through the GV and loops forever.
+</span><span class=""> 1671: # Side effects: None.
+</span><span class=""> 1672: sub _call_through {
+</span><span class=""> 1673: 	my ($package, $method) = @_;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1674: 	my $full = &quot;${package}::${method}&quot;;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1675: 
+</span><span class=""> 1676: 	{
+</span><span class=""> 1677: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
+</span><span class=""> 1678: 		return \&amp;{$full} if exists &amp;{$full};
+</span><span class=""> 1679: 	}
+</span><span class=""> 1680: 
+</span><span class=""> 1681: 	return sub {
+</span><span class=""> 1682: 		my $code = _inherited_method($package, $method)
+</span><span class=""> 1683: 			or croak &quot;Undefined subroutine &amp;$full called&quot;;
+</span><span class=""> 1684: 		goto &amp;$code;
+</span><span class=""> 1685: 	};
+</span><span class=""> 1686: }
+</span><span class=""> 1687: 
+</span><span class=""> 1688: # _inherited_method -- Private helper
+</span><span class=""> 1689: #
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1690: # Purpose:      Find a method in a package&#39;s ancestors, skipping the package
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1691: #               itself.
+</span><span class=""> 1692: # Entry:        $_[0] -- Str, package; $_[1] -- Str, method
+</span><span class=""> 1693: # Exit:         CodeRef of the first defined ancestor implementation in
+</span><span class=""> 1694: #               method resolution order (UNIVERSAL last), or undef if none.
+</span><span class=""> 1695: # Side effects: None.
+</span><span class=""> 1696: sub _inherited_method {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1697 → 1703 → 1709</span></span> 1697: 	my ($package, $method) = @_;
+</span><span class=""> 1698: 
+</span><span class=""> 1699: 	my (undef, @ancestors) = @{ mro::get_linear_isa($package) };
+</span><span class=""> 1700: 	push @ancestors, &#39;UNIVERSAL&#39; unless $package eq &#39;UNIVERSAL&#39;;
+</span><span class=""> 1701: 
+</span><span class=""> 1702: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
+</span><span class=""> 1703: 	for my $class (@ancestors) {
+</span><span class=""> 1704: 		# Before 5.16 get_linear_isa() gives non-ASCII names back as bytes
+</span><span class=""> 1705: 		utf8::decode($class) if $] &lt; 5.016;
+</span><span class=""> 1706: 		return \&amp;{&quot;${class}::${method}&quot;} if defined &amp;{&quot;${class}::${method}&quot;};
+</span><span class=""> 1707: 	}
+</span><span class=""> 1708: 
+</span><span class=""> 1709: 	return;
+</span><span class=""> 1710: }
+</span><span class=""> 1711: 
+</span><span class=""> 1712: # _parse_target -- Private helper
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1713: #
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1714: # Purpose:      Normalise both shorthand (&#39;Pkg::method&#39;) and longhand
+</span><span class=""> 1715: #               (&#39;Pkg&#39;, &#39;method&#39;) call forms into a ($package, $method) pair.
+</span><span class=""> 1716: # Entry:        @_ -- one arg for shorthand, two args for longhand
+</span><span class=""> 1717: # Exit:         ($package, $method) -- list of two strings
+</span><span class=""> 1718: sub _parse_target {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1719 → 1722 → 1726</span></span> 1719: 	my ($arg1, $arg2) = @_;
+</span><span class=""> 1720: 
+</span><span class=""> 1721: 	# Shorthand: single &#39;Pkg::method&#39; string -- arg2 is absent (undef)
+</span><span class=""> 1722: 	if (defined $arg1 &amp;&amp; !defined $arg2 &amp;&amp; $arg1 =~ /^(.*)::([^:]+)$/) {
+</span><span class=""> 1723: 		return ($1, $2);
+</span><span class=""> 1724: 	}
+</span><span class=""> 1725: 
+</span><span class=""> 1726: 	return ($arg1, $arg2);
+</span><span class=""> 1727: }
+</span><span class=""> 1728: 
+</span><span class=""> 1729: # _caller_info -- Private helper
+</span><span class=""> 1730: #
+</span><span class=""> 1731: # Purpose:      Walk up the call stack to find the first frame outside any
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1732: #               Test::Mockingbird namespace.  Returns a human-readable
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1733: #               &quot;file line N&quot; string for use in installed_at diagnostics.
+</span><span class=""> 1734: #               This ensures that sugar functions (mock_return, mock_once,
+</span><span class=""> 1735: #               etc.) report the user&#39;s call site, not their own location.
+</span><span class=""> 1736: # Entry:        none
+</span><span class=""> 1737: # Exit:         Str, e.g. &quot;t/my_test.t line 42&quot;
+</span><span class=""> 1738: sub _caller_info {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1739 → 1740 → 1744</span></span> 1739: 	my $level = 1;
+</span><span class=""> 1740: 	while (my @info = caller($level)) {
+</span><span class=""> 1741: 		last unless $info[0] =~ /^Test::Mockingbird/;
+</span><span class=""> 1742: 		$level++;
+</span><span class=""> 1743: 	}
+</span><span class=""> 1744: 	my @info = caller($level);
+</span><span class=""> 1745: 	return defined $info[1] ? &quot;$info[1] line $info[2]&quot; : &#39;(unknown)&#39;;
+</span><span class=""> 1746: }
+</span><span class=""> 1747: 
+</span><span class=""> 1748: # _get_prototype -- Private helper
+</span><span class=""> 1749: #
+</span><span class=""> 1750: # Return the prototype string of a named sub, if any.
+</span><span class=""> 1751: #
+</span><span class=""> 1752: # Entry:        $_[0] -- Str, fully-qualified sub name
+</span><span class=""> 1753: # Exit:         Str or undef
+</span><span class=""> 1754: sub _get_prototype {
+</span><span class=""> 1755: 	my $full = $_[0];
+</span><span class=""> 1756: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1757: 	# All components (package segments and the sub name itself) must start
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1758: 	# with a letter or underscore -- Perl identifiers cannot begin with a digit.
+</span><span class=""> 1759: 	croak &quot;Invalid fully-qualified name &#39;$full&#39;&quot;
+</span><span class=""> 1760: 		unless $full =~ /^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)+$/;
+</span><span class=""> 1761: 
+</span><span class=""> 1762: 	my ($pkg, $sub) = $full =~ /^(.*)::([^:]+)$/;
+</span><span class=""> 1763: 	my $code = $pkg-&gt;can($sub) or return;
+</span><span class=""> 1764: 	return prototype($code);
+</span><span class=""> 1765: }
+</span><span class=""> 1766: 
+</span><span class=""> 1767: # _core_delegator -- Private helper
+</span><span class=""> 1768: #
+</span><span class=""> 1769: # Purpose:      Build the $call_core coderef that mock_core() passes to the
+</span><span class=""> 1770: #               replacement, calling the real CORE::$name directly (which
+</span><span class=""> 1771: #               bypasses any CORE::GLOBAL override).  It must be string-eval&#39;d
+</span><span class=""> 1772: #               because CORE:: names are compile-time constructs with no
+</span><span class=""> 1773: #               runtime coderef.
+</span><span class=""> 1774: # Entry:        $_[0] -- Str, builtin name; $_[1] -- Str|undef, its prototype
+</span><span class=""> 1775: # Exit:         CodeRef.  When the prototype is a fixed list of scalar-like
+</span><span class=""> 1776: #               slots (e.g. &#39;&#39; for time, &#39;$$;$&#39; for index, &#39;*\$$;$&#39; for read)
+</span><span class=""> 1777: #               the arguments are passed by position, choosing the call by
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1778: #               argument count, since CORE::time(@_) or CORE::index(@_) does
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1779: #               not compile.  A lone &#39;_&#39; passes $_[0], avoiding the &quot;Array
+</span><span class=""> 1780: #               passed to stat will be coerced to a scalar&quot; warning.  Other
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1781: #               prototypes pass @_.  If no call compiles, the delegator
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1782: #               croaks when invoked, so the builtin can still be mocked as
+</span><span class=""> 1783: #               long as the replacement does not call through.
+</span><span class=""> 1784: # Side effects: None.
+</span><span class=""> 1785: sub _core_delegator {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1786 → 1789 → 1809</span></span> 1786: 	my ($name, $proto) = @_;
+</span><span class=""> 1787: 
+</span><span class=""> 1788: 	my $code;
+</span><span class=""> 1789: 	if (defined $proto &amp;&amp; $proto eq &#39;_&#39;) {
+</span><span class=""> 1790: 		$code = &quot;CORE::$name(\$_[0])&quot;;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1791: 	} elsif (defined $proto &amp;&amp; $proto =~ /^((?:\\?[\$_*])*);?((?:\\?[\$_*])*)$/) {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1792: 		# Required slots, then optional ones after the &#39;;&#39; (if any)
+</span><span class=""> 1793: 		my ($req, $opt) = ($1, $2);
+</span><span class=""> 1794: 		my $min = () = $req =~ /[\$_*]/g;
+</span><span class=""> 1795: 		my $max = $min + (() = $opt =~ /[\$_*]/g);
+</span><span class=""> 1796: 		my @calls = map {
+</span><span class=""> 1797: 			my $n = $_;
+</span><span class=""> 1798: 			&quot;CORE::$name(&quot; . join(&#39;, &#39;, map { &quot;\$_[$_]&quot; } 0 .. $n - 1) . &#39;)&#39;;
+</span><span class=""> 1799: 		} $min .. $max;
+</span><span class=""> 1800: 		# Most arguments first: &#39;@_ &gt;= 3 ? f(a,b,c) : @_ &gt;= 2 ? f(a,b) : f(a)&#39;
+</span><span class=""> 1801: 		$code = pop @calls;
+</span><span class=""> 1802: 		for my $n (reverse $min .. $max - 1) {
+</span><span class=""> 1803: 			$code = &quot;\@_ &gt; $n ? $code : &quot; . pop @calls;
+</span><span class=""> 1804: 		}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1805: 	} else {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1806: 		$code = &quot;CORE::$name(\@_)&quot;;
+</span><span class=""> 1807: 	}
+</span><span class=""> 1808: 
+</span><span class=""> 1809: 	my $sub = eval &quot;sub { no warnings &#39;syntax&#39;; $code }&quot;;  ## no critic (ProhibitStringyEval)
+</span><span class=""> 1810: 	return $sub if $sub;
 </span><span class=""> 1811: 
-</span><span class=""> 1812: Please report bugs at L&lt;https://github.com/nigelhorne/Test-Mockingbird/issues&gt;.
-</span><span class=""> 1813: 
-</span><span class=""> 1814: =head1 AUTHOR
+</span><span class=""> 1812: 	my $err = $@;
+</span><span class=""> 1813: 	return sub { croak &quot;mock_core: cannot call through to CORE::$name: $err&quot; };
+</span><span class=""> 1814: }
 </span><span class=""> 1815: 
-</span><span class=""> 1816: Nigel Horne, C&lt;&lt; &lt;njh at nigelhorne.com&gt; &gt;&gt;
-</span><span class=""> 1817: 
-</span><span class=""> 1818: =head1 SEE ALSO
-</span><span class=""> 1819: 
-</span><span class=""> 1820: =over 4
-</span><span class=""> 1821: 
-</span><span class=""> 1822: =item * L&lt;Test Dashboard|https://nigelhorne.github.io/Test-Mockingbird/coverage/&gt;
-</span><span class=""> 1823: 
-</span><span class=""> 1824: =item * L&lt;Test::Mockingbird::Async&gt;
+</span><span class=""> 1816: # _is_name -- Private helper
+</span><span class=""> 1817: #
+</span><span class=""> 1818: # Purpose:      True if the argument can name a package or sub: defined and
+</span><span class=""> 1819: #               non-empty.  Plain truthiness would reject the valid name &#39;0&#39;.
+</span><span class=""> 1820: # Entry:        $_[0] -- Any
+</span><span class=""> 1821: # Exit:         Bool
+</span><span class=""> 1822: sub _is_name {
+</span><span class=""> 1823: 	return defined $_[0] &amp;&amp; length $_[0];
+</span><span class=""> 1824: }
 </span><span class=""> 1825: 
-</span><span class=""> 1826: =item * L&lt;Test::Mockingbird::DeepMock&gt;
-</span><span class=""> 1827: 
-</span><span class=""> 1828: =item * L&lt;Test::Mockingbird::TimeTravel&gt;
-</span><span class=""> 1829: 
-</span><span class=""> 1830: =back
-</span><span class=""> 1831: 
-</span><span class=""> 1832: =head1 REPOSITORY
-</span><span class=""> 1833: 
-</span><span class=""> 1834: L&lt;https://github.com/nigelhorne/Test-Mockingbird&gt;
-</span><span class=""> 1835: 
-</span><span class=""> 1836: =head1 FORMAL SPECIFICATION
-</span><span class=""> 1837: 
-</span><span class=""> 1838: Notation: C&lt;mocked[t]&gt; is the saved-slot stack for target C&lt;t&gt; (head = most
-</span><span class=""> 1839: recent), C&lt;sym[t].CODE&gt; its CODE slot, C&lt;declared(t)&gt; whether a sub of that
-</span><span class=""> 1840: name exists in the package (C&lt;exists &amp;t&gt;), and C&lt;name(x)&gt; means
-</span><span class=""> 1841: C&lt;defined(x) &acirc;&#136;&sect; x &acirc;&#137;&nbsp; &#39;&#39;&gt;.  C&lt;saved(t)&gt; is C&lt;sym[t].CODE&gt; if C&lt;declared(t)&gt;,
-</span><span class=""> 1842: else C&lt;undef&gt;.  C&lt;resolve(p, m)&gt; is C&lt;sym[p::m].CODE&gt; if C&lt;declared(p::m)&gt;,
-</span><span class=""> 1843: else a delegator that at call time invokes the first defined C&lt;a::m&gt; for
-</span><span class=""> 1844: C&lt;a&gt; in C&lt;tail(linear_isa(p)) &acirc;&#140;&cent; &acirc;&#159;&uml;UNIVERSAL&acirc;&#159;&copy;&gt;, or croaks C&lt;&quot;Undefined
-</span><span class=""> 1845: subroutine &amp;p::m called&quot;&gt;.
-</span><span class=""> 1846: 
-</span><span class=""> 1847: =head2 mock
-</span><span class=""> 1848: 
-</span><span class=""> 1849:     mock &acirc;&#137;&#153;
-</span><span class=""> 1850:       &acirc;&#136;&#128; pkg, meth : Str; replacement : CodeRef &acirc;&#128;&cent;
-</span><span class=""> 1851:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(replacement) = &#39;CODE&#39;
-</span><span class=""> 1852:         let  t = pkg::meth &acirc;&#128;&cent;
-</span><span class=""> 1853:         post mocked&#39;[t] = &acirc;&#159;&uml;saved(t)&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t]
-</span><span class=""> 1854:              &acirc;&#136;&sect; sym&#39;[t].CODE = replacement
-</span><span class=""> 1855:              &acirc;&#136;&sect; (saved(t) &acirc;&#137;&nbsp; undef &acirc;&#135;&#146; prototype(replacement) = prototype(saved(t)))
-</span><span class=""> 1856:              &acirc;&#136;&sect; mock_meta&#39;[t] = &acirc;&#159;&uml;{ type, installed_at, original_existed }&acirc;&#159;&copy; &acirc;&#140;&cent; mock_meta[t]
+</span><span class=""> 1826: # _is_core_overridable -- Private helper
+</span><span class=""> 1827: #
+</span><span class=""> 1828: # Determine whether a bare name refers to a CORE builtin that
+</span><span class=""> 1829: #       Perl allows packages to shadow with a user sub.
+</span><span class=""> 1830: # Entry:        $_[0] -- Str, simple identifier (no &#39;CORE::&#39; prefix)
+</span><span class=""> 1831: # Exit:         Bool -- true if prototype(&quot;CORE::$name&quot;) succeeds (even if
+</span><span class=""> 1832: #               the returned prototype is undef, meaning &quot;no prototype&quot;)
+</span><span class=""> 1833: sub _is_core_overridable {
+</span><span class=""> 1834: 	my $name = $_[0];
+</span><span class=""> 1835: 	local $@;
+</span><span class=""> 1836: 	eval { my $p = prototype(&quot;CORE::$name&quot;); 1 };
+</span><span class=""> 1837: 	return !$@;
+</span><span class=""> 1838: }
+</span><span class=""> 1839: 
+</span><span class=""> 1840: =head1 SUPPORT
+</span><span class=""> 1841: 
+</span><span class=""> 1842: This module is provided as-is without any warranty.
+</span><span class=""> 1843: 
+</span><span class=""> 1844: Please report bugs at L&lt;https://github.com/nigelhorne/Test-Mockingbird/issues&gt;.
+</span><span class=""> 1845: 
+</span><span class=""> 1846: =head1 AUTHOR
+</span><span class=""> 1847: 
+</span><span class=""> 1848: Nigel Horne, C&lt;&lt; &lt;njh at nigelhorne.com&gt; &gt;&gt;
+</span><span class=""> 1849: 
+</span><span class=""> 1850: =head1 SEE ALSO
+</span><span class=""> 1851: 
+</span><span class=""> 1852: =over 4
+</span><span class=""> 1853: 
+</span><span class=""> 1854: =item * L&lt;Test Dashboard|https://nigelhorne.github.io/Test-Mockingbird/coverage/&gt;
+</span><span class=""> 1855: 
+</span><span class=""> 1856: =item * L&lt;Test::Mockingbird::Async&gt;
 </span><span class=""> 1857: 
-</span><span class=""> 1858: =head2 unmock
+</span><span class=""> 1858: =item * L&lt;Test::Mockingbird::DeepMock&gt;
 </span><span class=""> 1859: 
-</span><span class=""> 1860:     unmock &acirc;&#137;&#153;
-</span><span class=""> 1861:       &acirc;&#136;&#128; t : Str &acirc;&#128;&cent;
-</span><span class=""> 1862:         mocked[t] = &acirc;&#159;&uml;&acirc;&#159;&copy; &acirc;&#135;&#146; no change
-</span><span class=""> 1863:         mocked[t] &acirc;&#137;&nbsp; &acirc;&#159;&uml;&acirc;&#159;&copy; &acirc;&#135;&#146;
-</span><span class=""> 1864:           let prev = head(mocked[t]) &acirc;&#128;&cent;
-</span><span class=""> 1865:           post mocked&#39;[t] = tail(mocked[t]) &acirc;&#136;&sect; mock_meta&#39;[t] = tail(mock_meta[t])
-</span><span class=""> 1866:                &acirc;&#136;&sect; restore_slot(t, prev)
+</span><span class=""> 1860: =item * L&lt;Test::Mockingbird::TimeTravel&gt;
+</span><span class=""> 1861: 
+</span><span class=""> 1862: =back
+</span><span class=""> 1863: 
+</span><span class=""> 1864: =head1 REPOSITORY
+</span><span class=""> 1865: 
+</span><span class=""> 1866: L&lt;https://github.com/nigelhorne/Test-Mockingbird&gt;
 </span><span class=""> 1867: 
-</span><span class=""> 1868:     restore_slot(t, prev) &acirc;&#137;&#153;
-</span><span class=""> 1869:         prev &acirc;&#137;&nbsp; undef                  &acirc;&#135;&#146; sym&#39;[t].CODE = prev
-</span><span class=""> 1870:         prev = undef &acirc;&#136;&sect; t &acirc;&#136;&#136; CORE::GLOBAL &acirc;&#135;&#146; t &acirc;&#136;&#137; dom(stash&#39;)
-</span><span class=""> 1871:         prev = undef &acirc;&#136;&sect; t &acirc;&#136;&#137; CORE::GLOBAL &acirc;&#135;&#146; sym&#39;[t].CODE = &acirc;&#136;&#133;
-</span><span class=""> 1872:                                         &acirc;&#136;&sect; sym&#39;[t] = sym[t] on every other slot
-</span><span class=""> 1873:                                         &acirc;&#136;&sect; t &acirc;&#136;&#136; dom(stash&#39;)
-</span><span class=""> 1874: 
-</span><span class=""> 1875: =head2 before
-</span><span class=""> 1876: 
-</span><span class=""> 1877:     before &acirc;&#137;&#153;
-</span><span class=""> 1878:       &acirc;&#136;&#128; pkg, meth : Str; hook : CodeRef &acirc;&#128;&cent;
-</span><span class=""> 1879:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(hook) = &#39;CODE&#39;
-</span><span class=""> 1880:         let orig = resolve(pkg, meth) &acirc;&#128;&cent;
-</span><span class=""> 1881:           post mock(pkg::meth, wrapper)
-</span><span class=""> 1882:                &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; hook(@args); orig(@args)   -- caller&#39;s context
-</span><span class=""> 1883: 
-</span><span class=""> 1884: =head2 after
-</span><span class=""> 1885: 
-</span><span class=""> 1886:     after &acirc;&#137;&#153;
-</span><span class=""> 1887:       &acirc;&#136;&#128; pkg, meth : Str; hook : CodeRef &acirc;&#128;&cent;
-</span><span class=""> 1888:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(hook) = &#39;CODE&#39;
-</span><span class=""> 1889:         let orig = resolve(pkg, meth) &acirc;&#128;&cent;
-</span><span class=""> 1890:           post mock(pkg::meth, wrapper)
-</span><span class=""> 1891:                &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; let ret = orig(@args) &acirc;&#128;&cent; hook(@args); ret
-</span><span class=""> 1892:                &acirc;&#136;&sect; orig dies &acirc;&#135;&#146; hook not called
-</span><span class=""> 1893: 
-</span><span class=""> 1894: =head2 around
-</span><span class=""> 1895: 
-</span><span class=""> 1896:     around &acirc;&#137;&#153;
-</span><span class=""> 1897:       &acirc;&#136;&#128; pkg, meth : Str; hook : CodeRef &acirc;&#128;&cent;
-</span><span class=""> 1898:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(hook) = &#39;CODE&#39;
-</span><span class=""> 1899:         let orig = resolve(pkg, meth) &acirc;&#128;&cent;
-</span><span class=""> 1900:           post mock(pkg::meth, wrapper) &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; hook(orig, @args)
-</span><span class=""> 1901: 
-</span><span class=""> 1902: =head2 mock_scoped
-</span><span class=""> 1903: 
-</span><span class=""> 1904:     mock_scoped &acirc;&#137;&#153;
-</span><span class=""> 1905:       install all mocks via mock()
-</span><span class=""> 1906:       &acirc;&#136;&sect; return Guard(full_methods)
-</span><span class=""> 1907:       &acirc;&#136;&sect; Guard.DESTROY &acirc;&#135;&#146; &acirc;&#136;&#128; m &acirc;&#136;&#136; full_methods &acirc;&#128;&cent; unmock(m)
+</span><span class=""> 1868: =head1 FORMAL SPECIFICATION
+</span><span class=""> 1869: 
+</span><span class=""> 1870: Notation: C&lt;mocked[t]&gt; is the saved-slot stack for target C&lt;t&gt; (head = most
+</span><span class=""> 1871: recent), C&lt;sym[t].CODE&gt; its CODE slot, C&lt;declared(t)&gt; whether a sub of that
+</span><span class=""> 1872: name exists in the package (C&lt;exists &amp;t&gt;), and C&lt;name(x)&gt; means
+</span><span class=""> 1873: C&lt;defined(x) &acirc;&#136;&sect; x &acirc;&#137;&nbsp; &#39;&#39;&gt;.  C&lt;saved(t)&gt; is C&lt;sym[t].CODE&gt; if C&lt;declared(t)&gt;,
+</span><span class=""> 1874: else C&lt;undef&gt;.  C&lt;resolve(p, m)&gt; is C&lt;sym[p::m].CODE&gt; if C&lt;declared(p::m)&gt;,
+</span><span class=""> 1875: else a delegator that at call time invokes the first defined C&lt;a::m&gt; for
+</span><span class=""> 1876: C&lt;a&gt; in C&lt;tail(linear_isa(p)) &acirc;&#140;&cent; &acirc;&#159;&uml;UNIVERSAL&acirc;&#159;&copy;&gt;, or croaks C&lt;&quot;Undefined
+</span><span class=""> 1877: subroutine &amp;p::m called&quot;&gt;.
+</span><span class=""> 1878: 
+</span><span class=""> 1879: =head2 mock
+</span><span class=""> 1880: 
+</span><span class=""> 1881:     mock &acirc;&#137;&#153;
+</span><span class=""> 1882:       &acirc;&#136;&#128; pkg, meth : Str; replacement : CodeRef &acirc;&#128;&cent;
+</span><span class=""> 1883:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(replacement) = &#39;CODE&#39;
+</span><span class=""> 1884:         let  t = pkg::meth &acirc;&#128;&cent;
+</span><span class=""> 1885:         post mocked&#39;[t] = &acirc;&#159;&uml;saved(t)&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t]
+</span><span class=""> 1886:              &acirc;&#136;&sect; sym&#39;[t].CODE = replacement
+</span><span class=""> 1887:              &acirc;&#136;&sect; (saved(t) &acirc;&#137;&nbsp; undef &acirc;&#135;&#146; prototype(replacement) = prototype(saved(t)))
+</span><span class=""> 1888:              &acirc;&#136;&sect; mock_meta&#39;[t] = &acirc;&#159;&uml;{ type, installed_at, original_existed }&acirc;&#159;&copy; &acirc;&#140;&cent; mock_meta[t]
+</span><span class=""> 1889: 
+</span><span class=""> 1890: =head2 unmock
+</span><span class=""> 1891: 
+</span><span class=""> 1892:     unmock &acirc;&#137;&#153;
+</span><span class=""> 1893:       &acirc;&#136;&#128; t : Str &acirc;&#128;&cent;
+</span><span class=""> 1894:         mocked[t] = &acirc;&#159;&uml;&acirc;&#159;&copy; &acirc;&#135;&#146; no change
+</span><span class=""> 1895:         mocked[t] &acirc;&#137;&nbsp; &acirc;&#159;&uml;&acirc;&#159;&copy; &acirc;&#135;&#146;
+</span><span class=""> 1896:           let prev = head(mocked[t]) &acirc;&#128;&cent;
+</span><span class=""> 1897:           post mocked&#39;[t] = tail(mocked[t]) &acirc;&#136;&sect; mock_meta&#39;[t] = tail(mock_meta[t])
+</span><span class=""> 1898:                &acirc;&#136;&sect; restore_slot(t, prev)
+</span><span class=""> 1899: 
+</span><span class=""> 1900:     restore_slot(t, prev) &acirc;&#137;&#153;
+</span><span class=""> 1901:         prev &acirc;&#137;&nbsp; undef                  &acirc;&#135;&#146; sym&#39;[t].CODE = prev
+</span><span class=""> 1902:         prev = undef &acirc;&#136;&sect; t &acirc;&#136;&#136; CORE::GLOBAL &acirc;&#135;&#146; t &acirc;&#136;&#137; dom(stash&#39;)
+</span><span class=""> 1903:         prev = undef &acirc;&#136;&sect; t &acirc;&#136;&#137; CORE::GLOBAL &acirc;&#135;&#146; sym&#39;[t].CODE = &acirc;&#136;&#133;
+</span><span class=""> 1904:                                         &acirc;&#136;&sect; sym&#39;[t] = sym[t] on every other slot
+</span><span class=""> 1905:                                         &acirc;&#136;&sect; t &acirc;&#136;&#136; dom(stash&#39;)
+</span><span class=""> 1906: 
+</span><span class=""> 1907: =head2 before
 </span><span class=""> 1908: 
-</span><span class=""> 1909: =head2 spy
-</span><span class=""> 1910: 
-</span><span class=""> 1911:     spy &acirc;&#137;&#153;
-</span><span class=""> 1912:       &acirc;&#136;&#128; pkg, meth : Str &acirc;&#128;&cent;
-</span><span class=""> 1913:         pre  name(pkg) &acirc;&#136;&sect; name(meth)
-</span><span class=""> 1914:         let t = pkg::meth; orig = resolve(pkg, meth) &acirc;&#128;&cent;
-</span><span class=""> 1915:         post mocked&#39;[t] = &acirc;&#159;&uml;saved(t)&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t]
-</span><span class=""> 1916:              &acirc;&#136;&sect; sym&#39;[t].CODE = wrapper &acirc;&#136;&sect; prototype(wrapper) = prototype(orig)
-</span><span class=""> 1917:              &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; calls&#39; = calls &acirc;&#140;&cent; &acirc;&#159;&uml;[t, @args]&acirc;&#159;&copy;
-</span><span class=""> 1918:                                &acirc;&#136;&sect; call_log&#39; = call_log &acirc;&#140;&cent; &acirc;&#159;&uml;t&acirc;&#159;&copy;
-</span><span class=""> 1919:                                &acirc;&#136;&sect; orig(@args)
-</span><span class=""> 1920:              &acirc;&#136;&sect; returns sub { calls }
-</span><span class=""> 1921: 
-</span><span class=""> 1922: =head2 inject
-</span><span class=""> 1923: 
-</span><span class=""> 1924:     inject &acirc;&#137;&#153;
-</span><span class=""> 1925:       &acirc;&#136;&#128; pkg, dep : Str; val : Any &acirc;&#128;&cent;
-</span><span class=""> 1926:         pre  name(pkg) &acirc;&#136;&sect; name(dep)
-</span><span class=""> 1927:         let t = pkg::dep &acirc;&#128;&cent;
-</span><span class=""> 1928:         post mocked&#39;[t] = &acirc;&#159;&uml;saved(t)&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t] &acirc;&#136;&sect; sym&#39;[t].CODE = sub { val }
-</span><span class=""> 1929: 
-</span><span class=""> 1930: =head2 inject_all
-</span><span class=""> 1931: 
-</span><span class=""> 1932:     inject_all &acirc;&#137;&#153;
-</span><span class=""> 1933:       &acirc;&#136;&#128; pkg : Str; deps : HashRef &acirc;&#128;&cent;
-</span><span class=""> 1934:         post &acirc;&#136;&#128; (k,v) &acirc;&#136;&#136; deps &acirc;&#128;&cent; inject(pkg, k, v)
+</span><span class=""> 1909:     before &acirc;&#137;&#153;
+</span><span class=""> 1910:       &acirc;&#136;&#128; pkg, meth : Str; hook : CodeRef &acirc;&#128;&cent;
+</span><span class=""> 1911:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(hook) = &#39;CODE&#39;
+</span><span class=""> 1912:         let orig = resolve(pkg, meth) &acirc;&#128;&cent;
+</span><span class=""> 1913:           post mock(pkg::meth, wrapper)
+</span><span class=""> 1914:                &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; hook(@args); orig(@args)   -- caller&#39;s context
+</span><span class=""> 1915: 
+</span><span class=""> 1916: =head2 after
+</span><span class=""> 1917: 
+</span><span class=""> 1918:     after &acirc;&#137;&#153;
+</span><span class=""> 1919:       &acirc;&#136;&#128; pkg, meth : Str; hook : CodeRef &acirc;&#128;&cent;
+</span><span class=""> 1920:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(hook) = &#39;CODE&#39;
+</span><span class=""> 1921:         let orig = resolve(pkg, meth) &acirc;&#128;&cent;
+</span><span class=""> 1922:           post mock(pkg::meth, wrapper)
+</span><span class=""> 1923:                &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; let ret = orig(@args) &acirc;&#128;&cent; hook(@args); ret
+</span><span class=""> 1924:                &acirc;&#136;&sect; orig dies &acirc;&#135;&#146; hook not called
+</span><span class=""> 1925: 
+</span><span class=""> 1926: =head2 around
+</span><span class=""> 1927: 
+</span><span class=""> 1928:     around &acirc;&#137;&#153;
+</span><span class=""> 1929:       &acirc;&#136;&#128; pkg, meth : Str; hook : CodeRef &acirc;&#128;&cent;
+</span><span class=""> 1930:         pre  name(pkg) &acirc;&#136;&sect; name(meth) &acirc;&#136;&sect; ref(hook) = &#39;CODE&#39;
+</span><span class=""> 1931:         let orig = resolve(pkg, meth) &acirc;&#128;&cent;
+</span><span class=""> 1932:           post mock(pkg::meth, wrapper) &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; hook(orig, @args)
+</span><span class=""> 1933: 
+</span><span class=""> 1934: =head2 mock_scoped
 </span><span class=""> 1935: 
-</span><span class=""> 1936: =head2 intercept_new
-</span><span class=""> 1937: 
-</span><span class=""> 1938:     intercept_new &acirc;&#137;&#153;
-</span><span class=""> 1939:       &acirc;&#136;&#128; class : Str; factory : Any &acirc;&#128;&cent;
-</span><span class=""> 1940:         pre  class &acirc;&#137;&nbsp; &#39;&#39; &acirc;&#136;&sect; @args &acirc;&#137;&yen; 2
-</span><span class=""> 1941:         let  rep = (factory : CodeRef) ? factory : sub { factory } &acirc;&#128;&cent;
-</span><span class=""> 1942:           post mock(&quot;${class}::new&quot;, rep)
-</span><span class=""> 1943: 
-</span><span class=""> 1944: =head2 mock_core
-</span><span class=""> 1945: 
-</span><span class=""> 1946:     mock_core &acirc;&#137;&#153;
-</span><span class=""> 1947:       &acirc;&#136;&#128; name : Str; replacement : CodeRef &acirc;&#128;&cent;
-</span><span class=""> 1948:         pre  _is_core_overridable(name) &acirc;&#136;&sect; ref(replacement) = &#39;CODE&#39;
-</span><span class=""> 1949:         let  t         = CORE::GLOBAL::name &acirc;&#128;&cent;
-</span><span class=""> 1950:         let  call_core = core_delegator(name, prototype(CORE::name)) &acirc;&#128;&cent;
-</span><span class=""> 1951:         let  wrapper   = sub { replacement(call_core, @_) } &acirc;&#128;&cent;
-</span><span class=""> 1952:           post sym&#39;[t].CODE = wrapper
-</span><span class=""> 1953:                &acirc;&#136;&sect; prototype(wrapper) = prototype(CORE::name) // &#39;@&#39;
-</span><span class=""> 1954:                &acirc;&#136;&sect; mocked&#39;[t] = &acirc;&#159;&uml;defined(sym[t].CODE) ? sym[t].CODE : undef&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t]
+</span><span class=""> 1936:     mock_scoped &acirc;&#137;&#153;
+</span><span class=""> 1937:       install all mocks via mock()
+</span><span class=""> 1938:       &acirc;&#136;&sect; return Guard(full_methods)
+</span><span class=""> 1939:       &acirc;&#136;&sect; Guard.DESTROY &acirc;&#135;&#146; &acirc;&#136;&#128; m &acirc;&#136;&#136; full_methods &acirc;&#128;&cent; unmock(m)
+</span><span class=""> 1940: 
+</span><span class=""> 1941: =head2 spy
+</span><span class=""> 1942: 
+</span><span class=""> 1943:     spy &acirc;&#137;&#153;
+</span><span class=""> 1944:       &acirc;&#136;&#128; pkg, meth : Str &acirc;&#128;&cent;
+</span><span class=""> 1945:         pre  name(pkg) &acirc;&#136;&sect; name(meth)
+</span><span class=""> 1946:         let t = pkg::meth; orig = resolve(pkg, meth) &acirc;&#128;&cent;
+</span><span class=""> 1947:         post mocked&#39;[t] = &acirc;&#159;&uml;saved(t)&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t]
+</span><span class=""> 1948:              &acirc;&#136;&sect; sym&#39;[t].CODE = wrapper &acirc;&#136;&sect; prototype(wrapper) = prototype(orig)
+</span><span class=""> 1949:              &acirc;&#136;&sect; wrapper(@args) &acirc;&#137;&#153; calls&#39; = calls &acirc;&#140;&cent; &acirc;&#159;&uml;[t, @args]&acirc;&#159;&copy;
+</span><span class=""> 1950:                                &acirc;&#136;&sect; call_log&#39; = call_log &acirc;&#140;&cent; &acirc;&#159;&uml;t&acirc;&#159;&copy;
+</span><span class=""> 1951:                                &acirc;&#136;&sect; orig(@args)
+</span><span class=""> 1952:              &acirc;&#136;&sect; returns sub { calls }
+</span><span class=""> 1953: 
+</span><span class=""> 1954: =head2 inject
 </span><span class=""> 1955: 
-</span><span class=""> 1956:     core_delegator(name, proto) &acirc;&#137;&#153;
-</span><span class=""> 1957:         call_core(@a) = CORE::name(@a) with @a passed by position for a
-</span><span class=""> 1958:         fixed-slot proto, as $a[0] for &#39;_&#39;, as @a otherwise; if no such call
-</span><span class=""> 1959:         compiles, call_core croaks &quot;mock_core: cannot call through to ...&quot;.
-</span><span class=""> 1960: 
-</span><span class=""> 1961: =head2 restore_all
-</span><span class=""> 1962: 
-</span><span class=""> 1963:     restore_all &acirc;&#137;&#153;
-</span><span class=""> 1964:       global: &acirc;&#136;&#128; t &acirc;&#136;&#136; dom(mocked) &acirc;&#128;&cent; restore_slot(t, last(mocked[t]))
-</span><span class=""> 1965:               &acirc;&#136;&sect; mocked&#39; = {} &acirc;&#136;&sect; mock_meta&#39; = {} &acirc;&#136;&sect; call_log&#39; = []
-</span><span class=""> 1966:       scoped: &acirc;&#136;&#128; t &acirc;&#136;&#136; dom(mocked) &acirc;&#128;&cent; t =~ /^\Qpkg\E::/ &acirc;&#135;&#146;
-</span><span class=""> 1967:                   restore_slot(t, last(mocked[t])) &acirc;&#136;&sect; t &acirc;&#136;&#137; dom(mocked&#39;) &acirc;&#136;&ordf; dom(mock_meta&#39;)
-</span><span class=""> 1968:               &acirc;&#136;&sect; call_log&#39; = [ e &acirc;&#136;&#136; call_log | e !~ /^\Qpkg\E::/ ]
-</span><span class=""> 1969:               -- sub-packages (pkg::Inner::m) match; pkgX::m does not
-</span><span class=""> 1970: 
-</span><span class=""> 1971: =head2 restore
-</span><span class=""> 1972: 
-</span><span class=""> 1973:     restore &acirc;&#137;&#153;
-</span><span class=""> 1974:       &acirc;&#136;&#128; t : Str &acirc;&#128;&cent;
-</span><span class=""> 1975:         pre  defined(t)
-</span><span class=""> 1976:         post t &acirc;&#136;&#136; dom(mocked) &acirc;&#135;&#146; restore_slot(t, last(mocked[t]))
-</span><span class=""> 1977:              &acirc;&#136;&sect; t &acirc;&#136;&#137; dom(mocked&#39;) &acirc;&#136;&ordf; dom(mock_meta&#39;)
-</span><span class=""> 1978: 
-</span><span class=""> 1979: =head2 mock_return
-</span><span class=""> 1980: 
-</span><span class=""> 1981:     mock_return &acirc;&#137;&#153;
-</span><span class=""> 1982:       &acirc;&#136;&#128; target : Str; value : Any &acirc;&#128;&cent;
-</span><span class=""> 1983:         post sym_table&#39;[target].CODE = sub { value }
-</span><span class=""> 1984: 
-</span><span class=""> 1985: =head2 mock_exception
-</span><span class=""> 1986: 
-</span><span class=""> 1987:     mock_exception &acirc;&#137;&#153;
-</span><span class=""> 1988:       &acirc;&#136;&#128; target : Str; msg : Str &acirc;&#128;&cent;
-</span><span class=""> 1989:         post sym_table&#39;[target].CODE = sub { croak msg }
-</span><span class=""> 1990: 
-</span><span class=""> 1991: =head2 mock_sequence
+</span><span class=""> 1956:     inject &acirc;&#137;&#153;
+</span><span class=""> 1957:       &acirc;&#136;&#128; pkg, dep : Str; val : Any &acirc;&#128;&cent;
+</span><span class=""> 1958:         pre  name(pkg) &acirc;&#136;&sect; name(dep)
+</span><span class=""> 1959:         let t = pkg::dep &acirc;&#128;&cent;
+</span><span class=""> 1960:         post mocked&#39;[t] = &acirc;&#159;&uml;saved(t)&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t] &acirc;&#136;&sect; sym&#39;[t].CODE = sub { val }
+</span><span class=""> 1961: 
+</span><span class=""> 1962: =head2 inject_all
+</span><span class=""> 1963: 
+</span><span class=""> 1964:     inject_all &acirc;&#137;&#153;
+</span><span class=""> 1965:       &acirc;&#136;&#128; pkg : Str; deps : HashRef &acirc;&#128;&cent;
+</span><span class=""> 1966:         post &acirc;&#136;&#128; (k,v) &acirc;&#136;&#136; deps &acirc;&#128;&cent; inject(pkg, k, v)
+</span><span class=""> 1967: 
+</span><span class=""> 1968: =head2 intercept_new
+</span><span class=""> 1969: 
+</span><span class=""> 1970:     intercept_new &acirc;&#137;&#153;
+</span><span class=""> 1971:       &acirc;&#136;&#128; class : Str; factory : Any &acirc;&#128;&cent;
+</span><span class=""> 1972:         pre  class &acirc;&#137;&nbsp; &#39;&#39; &acirc;&#136;&sect; @args &acirc;&#137;&yen; 2
+</span><span class=""> 1973:         let  rep = (factory : CodeRef) ? factory : sub { factory } &acirc;&#128;&cent;
+</span><span class=""> 1974:           post mock(&quot;${class}::new&quot;, rep)
+</span><span class=""> 1975: 
+</span><span class=""> 1976: =head2 mock_core
+</span><span class=""> 1977: 
+</span><span class=""> 1978:     mock_core &acirc;&#137;&#153;
+</span><span class=""> 1979:       &acirc;&#136;&#128; name : Str; replacement : CodeRef &acirc;&#128;&cent;
+</span><span class=""> 1980:         pre  _is_core_overridable(name) &acirc;&#136;&sect; ref(replacement) = &#39;CODE&#39;
+</span><span class=""> 1981:         let  t         = CORE::GLOBAL::name &acirc;&#128;&cent;
+</span><span class=""> 1982:         let  call_core = core_delegator(name, prototype(CORE::name)) &acirc;&#128;&cent;
+</span><span class=""> 1983:         let  wrapper   = sub { replacement(call_core, @_) } &acirc;&#128;&cent;
+</span><span class=""> 1984:           post sym&#39;[t].CODE = wrapper
+</span><span class=""> 1985:                &acirc;&#136;&sect; prototype(wrapper) = prototype(CORE::name) // &#39;@&#39;
+</span><span class=""> 1986:                &acirc;&#136;&sect; mocked&#39;[t] = &acirc;&#159;&uml;defined(sym[t].CODE) ? sym[t].CODE : undef&acirc;&#159;&copy; &acirc;&#140;&cent; mocked[t]
+</span><span class=""> 1987: 
+</span><span class=""> 1988:     core_delegator(name, proto) &acirc;&#137;&#153;
+</span><span class=""> 1989:         call_core(@a) = CORE::name(@a) with @a passed by position for a
+</span><span class=""> 1990:         fixed-slot proto, as $a[0] for &#39;_&#39;, as @a otherwise; if no such call
+</span><span class=""> 1991:         compiles, call_core croaks &quot;mock_core: cannot call through to ...&quot;.
 </span><span class=""> 1992: 
-</span><span class=""> 1993:     mock_sequence &acirc;&#137;&#153;
-</span><span class=""> 1994:       &acirc;&#136;&#128; target : Str; values : Seq(Any) &acirc;&#128;&cent;
-</span><span class=""> 1995:         pre  |values| &acirc;&#137;&yen; 1
-</span><span class=""> 1996:         post let queue = values &acirc;&#128;&cent;
-</span><span class=""> 1997:           sym_table&#39;[target].CODE = sub { head(queue) if |queue|=1 else shift(queue) }
-</span><span class=""> 1998: 
-</span><span class=""> 1999: =head2 mock_once
-</span><span class=""> 2000: 
-</span><span class=""> 2001:     mock_once &acirc;&#137;&#153;
-</span><span class=""> 2002:       &acirc;&#136;&#128; target : Str; code : CodeRef &acirc;&#128;&cent;
-</span><span class=""> 2003:         post sym_table&#39;[target] = sub {
-</span><span class=""> 2004:           result = code(@args)
-</span><span class=""> 2005:           unmock(target)
-</span><span class=""> 2006:           return result
-</span><span class=""> 2007:         }
-</span><span class=""> 2008: 
-</span><span class=""> 2009: =head2 assert_call_order
+</span><span class=""> 1993: =head2 restore_all
+</span><span class=""> 1994: 
+</span><span class=""> 1995:     restore_all &acirc;&#137;&#153;
+</span><span class=""> 1996:       global: &acirc;&#136;&#128; t &acirc;&#136;&#136; dom(mocked) &acirc;&#128;&cent; restore_slot(t, last(mocked[t]))
+</span><span class=""> 1997:               &acirc;&#136;&sect; mocked&#39; = {} &acirc;&#136;&sect; mock_meta&#39; = {} &acirc;&#136;&sect; call_log&#39; = []
+</span><span class=""> 1998:       scoped: &acirc;&#136;&#128; t &acirc;&#136;&#136; dom(mocked) &acirc;&#128;&cent; t =~ /^\Qpkg\E::/ &acirc;&#135;&#146;
+</span><span class=""> 1999:                   restore_slot(t, last(mocked[t])) &acirc;&#136;&sect; t &acirc;&#136;&#137; dom(mocked&#39;) &acirc;&#136;&ordf; dom(mock_meta&#39;)
+</span><span class=""> 2000:               &acirc;&#136;&sect; call_log&#39; = [ e &acirc;&#136;&#136; call_log | e !~ /^\Qpkg\E::/ ]
+</span><span class=""> 2001:               -- sub-packages (pkg::Inner::m) match; pkgX::m does not
+</span><span class=""> 2002: 
+</span><span class=""> 2003: =head2 restore
+</span><span class=""> 2004: 
+</span><span class=""> 2005:     restore &acirc;&#137;&#153;
+</span><span class=""> 2006:       &acirc;&#136;&#128; t : Str &acirc;&#128;&cent;
+</span><span class=""> 2007:         pre  defined(t)
+</span><span class=""> 2008:         post t &acirc;&#136;&#136; dom(mocked) &acirc;&#135;&#146; restore_slot(t, last(mocked[t]))
+</span><span class=""> 2009:              &acirc;&#136;&sect; t &acirc;&#136;&#137; dom(mocked&#39;) &acirc;&#136;&ordf; dom(mock_meta&#39;)
 </span><span class=""> 2010: 
-</span><span class=""> 2011:     assert_call_order &acirc;&#137;&#153;
-</span><span class=""> 2012:       &acirc;&#136;&#128; expected : Seq(Str) &acirc;&#128;&cent;
-</span><span class=""> 2013:         pre  |expected| &acirc;&#137;&yen; 2
-</span><span class=""> 2014:         post result = (&acirc;&#136;&#128; i &acirc;&#128;&cent; &acirc;&#136;&#131; p_i : &acirc;&#132;&#149; | p_0 &lt; p_1 &lt; &acirc;&#128;&brvbar; &acirc;&#136;&sect; call_log[p_i] = expected[i])
-</span><span class=""> 2015: 
-</span><span class=""> 2016: =head2 clear_call_log
-</span><span class=""> 2017: 
-</span><span class=""> 2018:     clear_call_log &acirc;&#137;&#153; post call_log&#39; = []
-</span><span class=""> 2019: 
-</span><span class=""> 2020: =head2 diagnose_mocks
-</span><span class=""> 2021: 
-</span><span class=""> 2022:     diagnose_mocks &acirc;&#137;&#153;
-</span><span class=""> 2023:       returns { target &acirc;&#134;&brvbar; { depth, original_existed, layers } | target &acirc;&#136;&#136; dom(mocked) }
+</span><span class=""> 2011: =head2 mock_return
+</span><span class=""> 2012: 
+</span><span class=""> 2013:     mock_return &acirc;&#137;&#153;
+</span><span class=""> 2014:       &acirc;&#136;&#128; target : Str; value : Any &acirc;&#128;&cent;
+</span><span class=""> 2015:         post sym_table&#39;[target].CODE = sub { value }
+</span><span class=""> 2016: 
+</span><span class=""> 2017: =head2 mock_exception
+</span><span class=""> 2018: 
+</span><span class=""> 2019:     mock_exception &acirc;&#137;&#153;
+</span><span class=""> 2020:       &acirc;&#136;&#128; target : Str; msg : Str &acirc;&#128;&cent;
+</span><span class=""> 2021:         post sym_table&#39;[target].CODE = sub { croak msg }
+</span><span class=""> 2022: 
+</span><span class=""> 2023: =head2 mock_sequence
 </span><span class=""> 2024: 
-</span><span class=""> 2025: =head2 diagnose_mocks_pretty
-</span><span class=""> 2026: 
-</span><span class=""> 2027:     diagnose_mocks_pretty &acirc;&#137;&#153; stringify(diagnose_mocks())
-</span><span class=""> 2028: 
-</span><span class=""> 2029: =head1 LICENCE AND COPYRIGHT
+</span><span class=""> 2025:     mock_sequence &acirc;&#137;&#153;
+</span><span class=""> 2026:       &acirc;&#136;&#128; target : Str; values : Seq(Any) &acirc;&#128;&cent;
+</span><span class=""> 2027:         pre  |values| &acirc;&#137;&yen; 1
+</span><span class=""> 2028:         post let queue = values &acirc;&#128;&cent;
+</span><span class=""> 2029:           sym_table&#39;[target].CODE = sub { head(queue) if |queue|=1 else shift(queue) }
 </span><span class=""> 2030: 
-</span><span class=""> 2031: Copyright 2025-2026 Nigel Horne.
+</span><span class=""> 2031: =head2 mock_once
 </span><span class=""> 2032: 
-</span><span class=""> 2033: Usage is subject to the GPL2 licence terms.
-</span><span class=""> 2034: If you use it,
-</span><span class=""> 2035: please let me know.
-</span><span class=""> 2036: 
-</span><span class=""> 2037: =cut
-</span><span class=""> 2038: 
-</span><span class=""> 2039: 1;
+</span><span class=""> 2033:     mock_once &acirc;&#137;&#153;
+</span><span class=""> 2034:       &acirc;&#136;&#128; target : Str; code : CodeRef &acirc;&#128;&cent;
+</span><span class=""> 2035:         post sym_table&#39;[target] = sub {
+</span><span class=""> 2036:           result = code(@args)
+</span><span class=""> 2037:           unmock(target)
+</span><span class=""> 2038:           return result
+</span><span class=""> 2039:         }
 </span><span class=""> 2040: 
-</span><span class=""> 2041: package Test::Mockingbird::Guard;
+</span><span class=""> 2041: =head2 assert_call_order
 </span><span class=""> 2042: 
-</span><span class=""> 2043: # Guard object returned by mock_scoped.  Stores a list of fully-qualified
-</span><span class=""> 2044: # method names and calls unmock() on each when destroyed.
-</span><span class=""> 2045: 
-</span><span class=""> 2046: sub new {
-</span><span class=""> 2047: 	my ($class, @full_methods) = @_;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 2048: 	return bless { full_methods =&gt; \@full_methods }, $class;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 2049: }
-</span><span class=""> 2050: 
-</span><span class=""> 2051: sub DESTROY {
-</span><span class=""> 2052: 	my $self = $_[0];
-</span><span class=""> 2053: 	Test::Mockingbird::unmock($_) for @{ $self-&gt;{full_methods} };
-</span><span class=""> 2054: 	return;
-</span><span class=""> 2055: }
+</span><span class=""> 2043:     assert_call_order &acirc;&#137;&#153;
+</span><span class=""> 2044:       &acirc;&#136;&#128; expected : Seq(Str) &acirc;&#128;&cent;
+</span><span class=""> 2045:         pre  |expected| &acirc;&#137;&yen; 2
+</span><span class=""> 2046:         post result = (&acirc;&#136;&#128; i &acirc;&#128;&cent; &acirc;&#136;&#131; p_i : &acirc;&#132;&#149; | p_0 &lt; p_1 &lt; &acirc;&#128;&brvbar; &acirc;&#136;&sect; call_log[p_i] = expected[i])
+</span><span class=""> 2047: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 2048: =head2 clear_call_log
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 2049: 
+</span><span class=""> 2050:     clear_call_log &acirc;&#137;&#153; post call_log&#39; = []
+</span><span class=""> 2051: 
+</span><span class=""> 2052: =head2 diagnose_mocks
+</span><span class=""> 2053: 
+</span><span class=""> 2054:     diagnose_mocks &acirc;&#137;&#153;
+</span><span class=""> 2055:       returns { target &acirc;&#134;&brvbar; { depth, original_existed, layers } | target &acirc;&#136;&#136; dom(mocked) }
 </span><span class=""> 2056: 
-</span><span class=""> 2057: 1;
+</span><span class=""> 2057: =head2 diagnose_mocks_pretty
+</span><span class=""> 2058: 
+</span><span class=""> 2059:     diagnose_mocks_pretty &acirc;&#137;&#153; stringify(diagnose_mocks())
+</span><span class=""> 2060: 
+</span><span class=""> 2061: =head1 LICENCE AND COPYRIGHT
+</span><span class=""> 2062: 
+</span><span class=""> 2063: Copyright 2025-2026 Nigel Horne.
+</span><span class=""> 2064: 
+</span><span class=""> 2065: Usage is subject to the GPL2 licence terms.
+</span><span class=""> 2066: If you use it,
+</span><span class=""> 2067: please let me know.
+</span><span class=""> 2068: 
+</span><span class=""> 2069: =cut
+</span><span class=""> 2070: 
+</span><span class=""> 2071: 1;
+</span><span class=""> 2072: 
+</span><span class=""> 2073: package Test::Mockingbird::Guard;
+</span><span class=""> 2074: 
+</span><span class=""> 2075: # Guard object returned by mock_scoped.  Stores a list of fully-qualified
+</span><span class=""> 2076: # method names and calls unmock() on each when destroyed.
+</span><span class=""> 2077: 
+</span><span class=""> 2078: sub new {
+</span><span class=""> 2079: 	my ($class, @full_methods) = @_;
+</span><span class=""> 2080: 	return bless { full_methods =&gt; \@full_methods }, $class;
+</span><span class=""> 2081: }
+</span><span class=""> 2082: 
+</span><span class=""> 2083: sub DESTROY {
+</span><span class=""> 2084: 	my $self = $_[0];
+</span><span class=""> 2085: 	Test::Mockingbird::unmock($_) for @{ $self-&gt;{full_methods} };
+</span><span class=""> 2086: 	return;
+</span><span class=""> 2087: }
+</span><span class=""> 2088: 
+</span><span class=""> 2089: 1;
 </span></pre>
 
 <script>
