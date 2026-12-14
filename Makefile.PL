@@ -54,11 +54,10 @@ WriteMakefile(
 		'Test::Most' => 0,
 		'Test::Needs' => 0,
 		'Test::Strict' => 0,
-		'Test::Vars' => 0,
 		'Test::Warnings' => 0,
 	}, dist => $dist,
 		clean	 => {
 		FILES => 'Test-Mockingbird-*',
 	},
-	MIN_PERL_VERSION	=> '5.016003'
+	MIN_PERL_VERSION	=> '5.010'
 );
