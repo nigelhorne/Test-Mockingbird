@@ -46,7 +46,7 @@ WriteMakefile(
 		'Test::Deep'          => 0,
 		'Test::More'          => 0,
 	}, TEST_REQUIRES => {
-		'Class::Simple' => 0,
+		'Class::Accessor' => 0,
 		'IPC::System::Simple' => 0,
 		'Readonly' => 0,
 		'Test::DescribeMe' => 0,

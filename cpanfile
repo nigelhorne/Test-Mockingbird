@@ -13,7 +13,7 @@ requires 'Test::More';
 recommends 'Future', '0.33';
 
 on 'test' => sub {
-	requires 'Class::Simple';
+	requires 'Class::Accessor';
 	requires 'IPC::System::Simple';
 	requires 'Readonly';
 	requires 'Test::DescribeMe';

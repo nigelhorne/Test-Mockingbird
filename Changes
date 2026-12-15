@@ -4,6 +4,8 @@ Revision history for Test::Mockingbird - Advanced mocking library for Perl with 
   [ Enhancements ]
   - The minimum Perl is now 5.010 (was 5.016003).
   - Test::Vars is no longer a test prerequisite; no test used it.
+  - The tests use Class::Accessor instead of Class::Simple, which does not
+    install on a clean 5.10.
 
   [ Bug Fixes ]
   Failures on older perls, first reported in GH#6:
