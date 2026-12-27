@@ -290,8 +290,8 @@ a.intra-dot:hover { color: #7700bb; }
 <body>
 <button class="toggle" onclick="toggleTheme()">🌙 Toggle Theme</button>
 <h1>lib/Test/Mockingbird.pm</h1>
-<div class="nav"><a href="../../../index.html">Index</a>
- <a href="Mockingbird/Async.pm.html">Next ➡</a></div><div class='summary'>
+<div class="nav"><a href="Mockingbird/Async.pm.html">⬅ Previous</a> <a href="../../../index.html">Index</a>
+ <a href="Mockingbird/DeepMock.pm.html">Next ➡</a></div><div class='summary'>
 <strong>Structural Coverage (Approximate)</strong><p>
 TER1 (Statement): 99.36%<br>
 TER2 (Branch): 95.39%<br>
@@ -1402,8 +1402,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1061: 
 </span><span class=""> 1062: 	# Perl ignores an override of these before 5.14
 </span><span class=""> 1063: 	croak &quot;mock_core: CORE::$name cannot be overridden before Perl 5.14&quot;
-</span><span class=""> 1064: 		if $] &lt; 5.014 &amp;&amp; $name =~ /\A(?:tie|tied|untie)\z/;
-</span><span class=""> 1065: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1064: 		if $] &lt; 5.014 &amp;&amp; $name =~ /\A(?:tie|tied|untie)\z/;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class=""> 1065: 
 </span><span class=""> 1066: 	$name =~ s/^CORE:://;    # tolerate an optional &#39;CORE::&#39; prefix
 </span><span class=""> 1067: 
 </span><span class=""> 1068: 	croak &quot;mock_core: &#39;$name&#39; is not a valid identifier&quot;
@@ -1481,12 +1481,12 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1140:     returns: undef
 </span><span class=""> 1141: 
 </span><span class=""> 1142: =cut
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1143: 
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1144: sub restore_all {
+</span><span class=""> 1143: 
+</span><span class=""> 1144: sub restore_all {
 </span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1145 → 1147 → 1166</span></span> 1145: 	my $arg = $_[0];
 </span><span class=""> 1146: 
-</span><span class=""> 1147: 	if (defined $arg) {
-</span><span class=""> 1148: 		my $package = $arg;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1147: 	if (defined $arg) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1148: 		my $package = $arg;
 </span><span class=""> 1149: 
 </span><span class=""> 1150: 		for my $full_method (keys %mocked) {
 </span><span class=""> 1151: 			next unless $full_method =~ /^\Q$package\E::/;
@@ -1653,13 +1653,13 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1312: 	croak &#39;mock_sequence requires a target and at least one value&#39;
 </span><span class=""> 1313: 		unless defined $target &amp;&amp; @values;
 </span><span class=""> 1314: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1315: 	my @queue = @values;
-</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1316: 
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1317: 	local $TYPE = _T_MOCK_SEQ;
+</span><span class=""> 1315: 	my @queue = @values;
+</span><span class=""> 1316: 
+</span><span class=""> 1317: 	local $TYPE = _T_MOCK_SEQ;
 </span><span class=""> 1318: 	mock $target =&gt; sub {
-</span><span class=""> 1319: 		return $queue[0] if @queue == 1;
-</span><span class=""> 1320: 		return shift @queue;
-</span><span class=""> 1321: 	};
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1319: 		return $queue[0] if @queue == 1;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1320: 		return shift @queue;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1321: 	};
 </span><span class=""> 1322: 
 </span><span class=""> 1323: 	return;
 </span><span class=""> 1324: }
@@ -1705,12 +1705,12 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1364: 		unless defined $target &amp;&amp; ref($code) eq &#39;CODE&#39;;
 </span><span class=""> 1365: 
 </span><span class=""> 1366: 	my ($package, $method) = _parse_target($target);
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1367: 
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1368: 	my $wrapper = sub {
+</span><span class=""> 1367: 
+</span><span class=""> 1368: 	my $wrapper = sub {
 </span><span class=""> 1369: 		my @result = $code-&gt;(@_);
 </span><span class=""> 1370: 		Test::Mockingbird::unmock($package, $method);
-</span><span class=""> 1371: 		return wantarray ? @result : $result[0];
-</span><span class=""> 1372: 	};
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1371: 		return wantarray ? @result : $result[0];
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1372: 	};
 </span><span class=""> 1373: 
 </span><span class=""> 1374: 	local $TYPE = _T_MOCK_ONCE;
 </span><span class=""> 1375: 	mock $target =&gt; $wrapper;
@@ -1743,34 +1743,34 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1402: 
 </span><span class=""> 1403: =cut
 </span><span class=""> 1404: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1405: sub assert_call_order {
-</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1406 → 1412 → 1419</span></span> 1406: 	my @expected = @_;
+</span><span class=""> 1405: sub assert_call_order {
+</span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1406 → 1412 → 1419</span></span> 1406: 	my @expected = @_;
 </span><span class=""> 1407: 
 </span><span class=""> 1408: 	croak &#39;assert_call_order requires at least two method names&#39;
 </span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1409: 		unless @expected &gt;= 2;
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1410: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1411: 	my $pos = 0;
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1412: 	for my $logged (@call_log) {
-</span><span class=""> 1413: 		if ($logged eq $expected[$pos]) {
-</span><span class=""> 1414: 			$pos++;
+</span><p> <b> Mutants (Total: 3, Killed: 3, Survived: 0)</b><p><span class=""> 1410: 
+</span><span class=""> 1411: 	my $pos = 0;
+</span><span class=""> 1412: 	for my $logged (@call_log) {
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1413: 		if ($logged eq $expected[$pos]) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1414: 			$pos++;
 </span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1415: 			last if $pos == @expected;
 </span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1416: 		}
 </span><span class=""> 1417: 	}
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1418: 
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1419 → 1422 → 1431</span></span> 1419: 	my $ok = ($pos == @expected);
-</span><span class=""> 1420: 
+</span><span class=""> 1418: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1419 → 1422 → 1431</span></span> 1419: 	my $ok = ($pos == @expected);
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1420: 
 </span><span class=""> 1421: 	require Test::More;
-</span><span class=""> 1422: 	if ($ok) {
-</span><span class=""> 1423: 		Test::More::pass(&quot;call order: &quot; . join(&#39; -&gt; &#39;, @expected));
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1422: 	if ($ok) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1423: 		Test::More::pass(&quot;call order: &quot; . join(&#39; -&gt; &#39;, @expected));
 </span><span class=""> 1424: 	} else {
 </span><span class=""> 1425: 		Test::More::fail(&quot;call order: &quot; . join(&#39; -&gt; &#39;, @expected));
 </span><span class=""> 1426: 		Test::More::diag(
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1427: 			&quot;Expected &#39;$expected[$pos]&#39; next but it was not in the call log&quot;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1428: 		);
+</span><span class=""> 1427: 			&quot;Expected &#39;$expected[$pos]&#39; next but it was not in the call log&quot;
+</span><span class=""> 1428: 		);
 </span><span class=""> 1429: 	}
 </span><span class=""> 1430: 
-</span><span class=""> 1431: 	return $ok;
-</span><span class=""> 1432: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1431: 	return $ok;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1432: }
 </span><span class=""> 1433: 
 </span><span class=""> 1434: =head2 clear_call_log
 </span><span class=""> 1435: 
@@ -1843,12 +1843,12 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1502: 			layers           =&gt; [ @$layers ],
 </span><span class=""> 1503: 			# original_existed reflects whether the method existed before the
 </span><span class=""> 1504: 			# FIRST mock layer was installed (stored in the bottom-most meta entry)
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1505: 			original_existed =&gt; (@$layers &amp;&amp; $layers-&gt;[0]{original_existed}) ? 1 : 0,
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1506: 		};
+</span><span class=""> 1505: 			original_existed =&gt; (@$layers &amp;&amp; $layers-&gt;[0]{original_existed}) ? 1 : 0,
+</span><span class=""> 1506: 		};
 </span><span class=""> 1507: 	}
 </span><span class=""> 1508: 
-</span><span class=""> 1509: 	return \%report;
-</span><span class=""> 1510: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1509: 	return \%report;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1510: }
 </span><span class=""> 1511: 
 </span><span class=""> 1512: =head2 diagnose_mocks_pretty
 </span><span class=""> 1513: 
@@ -1878,12 +1878,12 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1537: 		for my $layer (@{ $entry-&gt;{layers} }) {
 </span><span class=""> 1538: 			push @out, sprintf &quot;  - type: %-14s installed_at: %s&quot;,
 </span><span class=""> 1539: 				$layer-&gt;{type}, $layer-&gt;{installed_at};
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1540: 		}
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1541: 		push @out, &#39;&#39;;
+</span><span class=""> 1540: 		}
+</span><span class=""> 1541: 		push @out, &#39;&#39;;
 </span><span class=""> 1542: 	}
 </span><span class=""> 1543: 
-</span><span class=""> 1544: 	return join &quot;\n&quot;, @out;
-</span><span class=""> 1545: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1544: 	return join &quot;\n&quot;, @out;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1545: }
 </span><span class=""> 1546: 
 </span><span class=""> 1547: # _drain_and_restore -- Private helper
 </span><span class=""> 1548: #
@@ -1939,12 +1939,33 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1598: #               the rest go to the caller&#39;s handler.
 </span><span class=""> 1599: sub _set_slot {
 </span><span class=""> 1600: 	my ($full, $code) = @_;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1601: 
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1602: 	my $outer = $SIG{__WARN__};
+</span><span class=""> 1601: 
+</span><span class=""> 1602: 	my $outer = $SIG{__WARN__};
 </span><span class=""> 1603: 	local $SIG{__WARN__} = sub {
 </span><span class=""> 1604: 		return if $_[0] =~ /^Constant subroutine \S+ redefined/;
-</span><span class=""> 1605: 		return $outer-&gt;(@_) if ref($outer) eq &#39;CODE&#39;;
-</span><span class=""> 1606: 		warn @_;
+</span><span class="survived-2 tooltip" data-tooltip="Return value mutation survived. Add tests asserting exact return values. Boolean logic mutation survived. Add tests covering both true and false paths."> 1605: 		return $outer-&gt;(@_) if ref($outer) eq &#39;CODE&#39;;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 2, Killed: 0, Survived: 2)</summary>
+					<ul>
+				<li><b>BOOL_NEGATE_1605_3: Negate boolean return expression</b><br>MEDIUM: Add tests asserting both true and false outcomes
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boolean branch test suggestion
+ok( !func(INPUT), &#39;Verify boolean branch behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>RETURN_UNDEF_1605_3: Replace return expression with undef</b><br>LOW: Mutation survived, but impact may be minor
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Return value assertion
+is( func(INPUT), EXPECTED, &#39;Verify correct return value&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class=""> 1606: 		warn @_;
 </span><span class=""> 1607: 	};
 </span><span class=""> 1608: 
 </span><span class=""> 1609: 	no warnings &#39;redefine&#39;, &#39;prototype&#39;;
@@ -1969,8 +1990,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1628: 
 </span><span class=""> 1629: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
 </span><span class=""> 1630: 
-</span><span class=""> 1631: 	if (defined $prev) {
-</span><span class=""> 1632: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1631: 	if (defined $prev) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1632: 		no warnings &#39;redefine&#39;, &#39;prototype&#39;;
 </span><span class=""> 1633: 		_set_slot($full, $prev);
 </span><span class=""> 1634: 	} elsif ($full =~ /^CORE::GLOBAL::([^:]+)$/) {
 </span><span class=""> 1635: 		# No prior CORE::GLOBAL override existed (mock_core pushed undef).
@@ -1986,11 +2007,11 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1645: 		# &quot;Undefined subroutine&quot;.  Assigning undef to a glob empties every
 </span><span class=""> 1646: 		# slot, so the non-CODE ones are saved and put back.
 </span><span class=""> 1647: 		my ($package) = $full =~ /^(.*)::[^:]+$/;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1648: 		my $gv   = \*{$full};
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1649: 		my %keep = map { $_ =&gt; *{$gv}{$_} }
+</span><span class=""> 1648: 		my $gv   = \*{$full};
+</span><span class=""> 1649: 		my %keep = map { $_ =&gt; *{$gv}{$_} }
 </span><span class=""> 1650: 			grep { defined *{$gv}{$_} } qw(SCALAR ARRAY HASH IO FORMAT);
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1651: 		undef *{$gv};
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1652: 		*{$gv} = $keep{$_} for keys %keep;
+</span><span class=""> 1651: 		undef *{$gv};
+</span><span class=""> 1652: 		*{$gv} = $keep{$_} for keys %keep;
 </span><span class=""> 1653: 		mro::method_changed_in($package);
 </span><span class=""> 1654: 	}
 </span><span class=""> 1655: 
@@ -2012,15 +2033,15 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1671: # Side effects: None.
 </span><span class=""> 1672: sub _call_through {
 </span><span class=""> 1673: 	my ($package, $method) = @_;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1674: 	my $full = &quot;${package}::${method}&quot;;
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1675: 
+</span><span class=""> 1674: 	my $full = &quot;${package}::${method}&quot;;
+</span><span class=""> 1675: 
 </span><span class=""> 1676: 	{
 </span><span class=""> 1677: 		no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
-</span><span class=""> 1678: 		return \&amp;{$full} if exists &amp;{$full};
-</span><span class=""> 1679: 	}
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1678: 		return \&amp;{$full} if exists &amp;{$full};
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1679: 	}
 </span><span class=""> 1680: 
-</span><span class=""> 1681: 	return sub {
-</span><span class=""> 1682: 		my $code = _inherited_method($package, $method)
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1681: 	return sub {
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1682: 		my $code = _inherited_method($package, $method)
 </span><span class=""> 1683: 			or croak &quot;Undefined subroutine &amp;$full called&quot;;
 </span><span class=""> 1684: 		goto &amp;$code;
 </span><span class=""> 1685: 	};
@@ -2028,8 +2049,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1687: 
 </span><span class=""> 1688: # _inherited_method -- Private helper
 </span><span class=""> 1689: #
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1690: # Purpose:      Find a method in a package&#39;s ancestors, skipping the package
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1691: #               itself.
+</span><span class=""> 1690: # Purpose:      Find a method in a package&#39;s ancestors, skipping the package
+</span><span class=""> 1691: #               itself.
 </span><span class=""> 1692: # Entry:        $_[0] -- Str, package; $_[1] -- Str, method
 </span><span class=""> 1693: # Exit:         CodeRef of the first defined ancestor implementation in
 </span><span class=""> 1694: #               method resolution order (UNIVERSAL last), or undef if none.
@@ -2043,16 +2064,45 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1702: 	no strict &#39;refs&#39;;    ## no critic (ProhibitNoStrict)
 </span><span class=""> 1703: 	for my $class (@ancestors) {
 </span><span class=""> 1704: 		# Before 5.16 get_linear_isa() gives non-ASCII names back as bytes
-</span><span class=""> 1705: 		utf8::decode($class) if $] &lt; 5.016;
-</span><span class=""> 1706: 		return \&amp;{&quot;${class}::${method}&quot;} if defined &amp;{&quot;${class}::${method}&quot;};
-</span><span class=""> 1707: 	}
+</span><span class="survived-3 tooltip" data-tooltip="Boundary mutation survived. Add tests around edge values (e.g. min, max, off-by-one)."> 1705: 		utf8::decode($class) if $] &lt; 5.016;
+</span>
+					<details class="mutant-details">
+					<summary>Mutants (Total: 3, Killed: 0, Survived: 3)</summary>
+					<ul>
+				<li><b>NUM_BOUNDARY_1705_30_&gt;: Numeric boundary flip &lt; to &gt;</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_1705_30_&lt;=: Numeric boundary flip &lt; to &lt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li><li><b>NUM_BOUNDARY_1705_30_&gt;=: Numeric boundary flip &lt; to &gt;=</b><br>HIGH: Likely missing edge-case test (boundary value)
+
+								<div class="suggested-test">
+								<div class="suggest-label">🧪 Suggested Test</div>
+								<pre># Boundary test suggestion
+is( func(VALUE_AT_BOUNDARY), EXPECTED, &#39;Test boundary behaviour&#39; );
+</pre>
+								</div>
+							</li></ul></details>
+<span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1706: 		return \&amp;{&quot;${class}::${method}&quot;} if defined &amp;{&quot;${class}::${method}&quot;};
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1707: 	}
 </span><span class=""> 1708: 
 </span><span class=""> 1709: 	return;
 </span><span class=""> 1710: }
 </span><span class=""> 1711: 
 </span><span class=""> 1712: # _parse_target -- Private helper
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1713: #
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1714: # Purpose:      Normalise both shorthand (&#39;Pkg::method&#39;) and longhand
+</span><span class=""> 1713: #
+</span><span class=""> 1714: # Purpose:      Normalise both shorthand (&#39;Pkg::method&#39;) and longhand
 </span><span class=""> 1715: #               (&#39;Pkg&#39;, &#39;method&#39;) call forms into a ($package, $method) pair.
 </span><span class=""> 1716: # Entry:        @_ -- one arg for shorthand, two args for longhand
 </span><span class=""> 1717: # Exit:         ($package, $method) -- list of two strings
@@ -2060,8 +2110,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1719 → 1722 → 1726</span></span> 1719: 	my ($arg1, $arg2) = @_;
 </span><span class=""> 1720: 
 </span><span class=""> 1721: 	# Shorthand: single &#39;Pkg::method&#39; string -- arg2 is absent (undef)
-</span><span class=""> 1722: 	if (defined $arg1 &amp;&amp; !defined $arg2 &amp;&amp; $arg1 =~ /^(.*)::([^:]+)$/) {
-</span><span class=""> 1723: 		return ($1, $2);
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1722: 	if (defined $arg1 &amp;&amp; !defined $arg2 &amp;&amp; $arg1 =~ /^(.*)::([^:]+)$/) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1723: 		return ($1, $2);
 </span><span class=""> 1724: 	}
 </span><span class=""> 1725: 
 </span><span class=""> 1726: 	return ($arg1, $arg2);
@@ -2070,8 +2120,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1729: # _caller_info -- Private helper
 </span><span class=""> 1730: #
 </span><span class=""> 1731: # Purpose:      Walk up the call stack to find the first frame outside any
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1732: #               Test::Mockingbird namespace.  Returns a human-readable
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1733: #               &quot;file line N&quot; string for use in installed_at diagnostics.
+</span><span class=""> 1732: #               Test::Mockingbird namespace.  Returns a human-readable
+</span><span class=""> 1733: #               &quot;file line N&quot; string for use in installed_at diagnostics.
 </span><span class=""> 1734: #               This ensures that sugar functions (mock_return, mock_once,
 </span><span class=""> 1735: #               etc.) report the user&#39;s call site, not their own location.
 </span><span class=""> 1736: # Entry:        none
@@ -2083,8 +2133,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1742: 		$level++;
 </span><span class=""> 1743: 	}
 </span><span class=""> 1744: 	my @info = caller($level);
-</span><span class=""> 1745: 	return defined $info[1] ? &quot;$info[1] line $info[2]&quot; : &#39;(unknown)&#39;;
-</span><span class=""> 1746: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1745: 	return defined $info[1] ? &quot;$info[1] line $info[2]&quot; : &#39;(unknown)&#39;;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1746: }
 </span><span class=""> 1747: 
 </span><span class=""> 1748: # _get_prototype -- Private helper
 </span><span class=""> 1749: #
@@ -2095,15 +2145,15 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1754: sub _get_prototype {
 </span><span class=""> 1755: 	my $full = $_[0];
 </span><span class=""> 1756: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1757: 	# All components (package segments and the sub name itself) must start
-</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1758: 	# with a letter or underscore -- Perl identifiers cannot begin with a digit.
+</span><span class=""> 1757: 	# All components (package segments and the sub name itself) must start
+</span><span class=""> 1758: 	# with a letter or underscore -- Perl identifiers cannot begin with a digit.
 </span><span class=""> 1759: 	croak &quot;Invalid fully-qualified name &#39;$full&#39;&quot;
 </span><span class=""> 1760: 		unless $full =~ /^[A-Za-z_]\w*(?:::[A-Za-z_]\w*)+$/;
 </span><span class=""> 1761: 
 </span><span class=""> 1762: 	my ($pkg, $sub) = $full =~ /^(.*)::([^:]+)$/;
 </span><span class=""> 1763: 	my $code = $pkg-&gt;can($sub) or return;
-</span><span class=""> 1764: 	return prototype($code);
-</span><span class=""> 1765: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1764: 	return prototype($code);
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1765: }
 </span><span class=""> 1766: 
 </span><span class=""> 1767: # _core_delegator -- Private helper
 </span><span class=""> 1768: #
@@ -2116,21 +2166,21 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1775: # Exit:         CodeRef.  When the prototype is a fixed list of scalar-like
 </span><span class=""> 1776: #               slots (e.g. &#39;&#39; for time, &#39;$$;$&#39; for index, &#39;*\$$;$&#39; for read)
 </span><span class=""> 1777: #               the arguments are passed by position, choosing the call by
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1778: #               argument count, since CORE::time(@_) or CORE::index(@_) does
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1779: #               not compile.  A lone &#39;_&#39; passes $_[0], avoiding the &quot;Array
+</span><span class=""> 1778: #               argument count, since CORE::time(@_) or CORE::index(@_) does
+</span><span class=""> 1779: #               not compile.  A lone &#39;_&#39; passes $_[0], avoiding the &quot;Array
 </span><span class=""> 1780: #               passed to stat will be coerced to a scalar&quot; warning.  Other
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1781: #               prototypes pass @_.  If no call compiles, the delegator
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1782: #               croaks when invoked, so the builtin can still be mocked as
+</span><span class=""> 1781: #               prototypes pass @_.  If no call compiles, the delegator
+</span><span class=""> 1782: #               croaks when invoked, so the builtin can still be mocked as
 </span><span class=""> 1783: #               long as the replacement does not call through.
 </span><span class=""> 1784: # Side effects: None.
 </span><span class=""> 1785: sub _core_delegator {
 </span><span class=""><span class="lcsaj-tip"><span class="lcsaj-dot">●</span><span class="lcsaj-tip-text">1786 → 1789 → 1809</span></span> 1786: 	my ($name, $proto) = @_;
 </span><span class=""> 1787: 
 </span><span class=""> 1788: 	my $code;
-</span><span class=""> 1789: 	if (defined $proto &amp;&amp; $proto eq &#39;_&#39;) {
-</span><span class=""> 1790: 		$code = &quot;CORE::$name(\$_[0])&quot;;
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1791: 	} elsif (defined $proto &amp;&amp; $proto =~ /^((?:\\?[\$_*])*);?((?:\\?[\$_*])*)$/) {
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1792: 		# Required slots, then optional ones after the &#39;;&#39; (if any)
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1789: 	if (defined $proto &amp;&amp; $proto eq &#39;_&#39;) {
+</span><p> <b> Mutants (Total: 1, Killed: 1, Survived: 0)</b><p><span class=""> 1790: 		$code = &quot;CORE::$name(\$_[0])&quot;;
+</span><span class=""> 1791: 	} elsif (defined $proto &amp;&amp; $proto =~ /^((?:\\?[\$_*])*);?((?:\\?[\$_*])*)$/) {
+</span><span class=""> 1792: 		# Required slots, then optional ones after the &#39;;&#39; (if any)
 </span><span class=""> 1793: 		my ($req, $opt) = ($1, $2);
 </span><span class=""> 1794: 		my $min = () = $req =~ /[\$_*]/g;
 </span><span class=""> 1795: 		my $max = $min + (() = $opt =~ /[\$_*]/g);
@@ -2143,16 +2193,16 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1802: 		for my $n (reverse $min .. $max - 1) {
 </span><span class=""> 1803: 			$code = &quot;\@_ &gt; $n ? $code : &quot; . pop @calls;
 </span><span class=""> 1804: 		}
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1805: 	} else {
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1806: 		$code = &quot;CORE::$name(\@_)&quot;;
+</span><span class=""> 1805: 	} else {
+</span><span class=""> 1806: 		$code = &quot;CORE::$name(\@_)&quot;;
 </span><span class=""> 1807: 	}
 </span><span class=""> 1808: 
 </span><span class=""> 1809: 	my $sub = eval &quot;sub { no warnings &#39;syntax&#39;; $code }&quot;;  ## no critic (ProhibitStringyEval)
-</span><span class=""> 1810: 	return $sub if $sub;
-</span><span class=""> 1811: 
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1810: 	return $sub if $sub;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1811: 
 </span><span class=""> 1812: 	my $err = $@;
-</span><span class=""> 1813: 	return sub { croak &quot;mock_core: cannot call through to CORE::$name: $err&quot; };
-</span><span class=""> 1814: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1813: 	return sub { croak &quot;mock_core: cannot call through to CORE::$name: $err&quot; };
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1814: }
 </span><span class=""> 1815: 
 </span><span class=""> 1816: # _is_name -- Private helper
 </span><span class=""> 1817: #
@@ -2161,8 +2211,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1820: # Entry:        $_[0] -- Any
 </span><span class=""> 1821: # Exit:         Bool
 </span><span class=""> 1822: sub _is_name {
-</span><span class=""> 1823: 	return defined $_[0] &amp;&amp; length $_[0];
-</span><span class=""> 1824: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1823: 	return defined $_[0] &amp;&amp; length $_[0];
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1824: }
 </span><span class=""> 1825: 
 </span><span class=""> 1826: # _is_core_overridable -- Private helper
 </span><span class=""> 1827: #
@@ -2175,8 +2225,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 1834: 	my $name = $_[0];
 </span><span class=""> 1835: 	local $@;
 </span><span class=""> 1836: 	eval { my $p = prototype(&quot;CORE::$name&quot;); 1 };
-</span><span class=""> 1837: 	return !$@;
-</span><span class=""> 1838: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 1837: 	return !$@;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 1838: }
 </span><span class=""> 1839: 
 </span><span class=""> 1840: =head1 SUPPORT
 </span><span class=""> 1841: 
@@ -2386,8 +2436,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 2045:         pre  |expected| &acirc;&#137;&yen; 2
 </span><span class=""> 2046:         post result = (&acirc;&#136;&#128; i &acirc;&#128;&cent; &acirc;&#136;&#131; p_i : &acirc;&#132;&#149; | p_0 &lt; p_1 &lt; &acirc;&#128;&brvbar; &acirc;&#136;&sect; call_log[p_i] = expected[i])
 </span><span class=""> 2047: 
-</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 2048: =head2 clear_call_log
-</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 2049: 
+</span><span class=""> 2048: =head2 clear_call_log
+</span><span class=""> 2049: 
 </span><span class=""> 2050:     clear_call_log &acirc;&#137;&#153; post call_log&#39; = []
 </span><span class=""> 2051: 
 </span><span class=""> 2052: =head2 diagnose_mocks
@@ -2418,8 +2468,8 @@ Approximate LCSAJ segments: 153<br>
 </span><span class=""> 2077: 
 </span><span class=""> 2078: sub new {
 </span><span class=""> 2079: 	my ($class, @full_methods) = @_;
-</span><span class=""> 2080: 	return bless { full_methods =&gt; \@full_methods }, $class;
-</span><span class=""> 2081: }
+</span><span class="killed tooltip" data-tooltip="Mutations here were killed. Tests are effectively covering this logic."> 2080: 	return bless { full_methods =&gt; \@full_methods }, $class;
+</span><p> <b> Mutants (Total: 2, Killed: 2, Survived: 0)</b><p><span class=""> 2081: }
 </span><span class=""> 2082: 
 </span><span class=""> 2083: sub DESTROY {
 </span><span class=""> 2084: 	my $self = $_[0];
